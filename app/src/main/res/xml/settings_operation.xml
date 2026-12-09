@@ -104,6 +104,20 @@
             app:defaultValue="none"
             app:useSimpleSummaryProvider="true"/>
 
+        <ListPreference
+            app:key="swipe_upwards"
+            app:title="@string/set_swipe_upwards"
+            app:iconSpaceReserved="false"
+            app:defaultValue="none"
+            app:useSimpleSummaryProvider="true"/>
+
+        <ListPreference
+            app:key="swipe_downwards"
+            app:title="@string/set_swipe_downwards"
+            app:iconSpaceReserved="false"
+            app:defaultValue="none"
+            app:useSimpleSummaryProvider="true"/>
+
     </PreferenceCategory>
 
 </PreferenceScreen>

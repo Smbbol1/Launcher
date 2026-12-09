@@ -179,6 +179,18 @@ public class ActivitySettingsOperation extends AppCompatActivity
 					swipeTowardsRight.setEntries(applicationsNames.toArray(new CharSequence[0])) ;
 					swipeTowardsRight.setEntryValues(applicationsComponentInfos.toArray(new CharSequence[0])) ;
 				}
+			ListPreference swipeUpwards = findPreference(Constants.SWIPE_UPWARDS) ;
+			if(swipeUpwards != null)
+				{
+					swipeUpwards.setEntries(applicationsNames.toArray(new CharSequence[0])) ;
+					swipeUpwards.setEntryValues(applicationsComponentInfos.toArray(new CharSequence[0])) ;
+				}
+			ListPreference swipeDownwards = findPreference(Constants.SWIPE_DOWNWARDS) ;
+			if(swipeDownwards != null)
+				{
+					swipeDownwards.setEntries(applicationsNames.toArray(new CharSequence[0])) ;
+					swipeDownwards.setEntryValues(applicationsComponentInfos.toArray(new CharSequence[0])) ;
+				}
 
 			// Initialize the clock app selector
 			ListPreference clockApp = findPreference(Constants.CLOCK_APP) ;

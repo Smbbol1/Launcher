@@ -85,6 +85,8 @@ public interface Constants
 	String DOUBLE_TAP = "double_tap" ;
 	String SWIPE_LEFTWARDS = "swipe_leftwards" ;
 	String SWIPE_RIGHTWARDS = "swipe_rightwards" ;
+	String SWIPE_UPWARDS = "swipe_upwards" ;
+	String SWIPE_DOWNWARDS = "swipe_downwards" ;
 
 	// Constants related to personal floating edge handle
 	String FLOATING_ENABLED = "floating_enabled" ;

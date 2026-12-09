@@ -241,6 +241,8 @@
     <string name="set_double_tap">Doble toque</string>
     <string name="set_swipe_leftwards">Deslizar a la izquierda</string>
     <string name="set_swipe_rightwards">Deslizar a la derecha</string>
+    <string name="set_swipe_upwards">Deslizar hacia arriba</string>
+    <string name="set_swipe_downwards">Deslizar hacia abajo</string>
     <string name="set_no_action">Sin acción</string>
 
     <!-- Error messages related to operation settings -->
