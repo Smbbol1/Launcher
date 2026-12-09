@@ -501,10 +501,6 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 							}
 						}) ;
 				}
-			if(target != Constants.FAVORITES && target != Constants.FOLDER)
-				{
-					dialog.setNeutralButton(R.string.long_click_multi_select, (d, w) -> startMultiSelect(application)) ;
-				}
 			dialog.show() ;
 
 			// Consider the event as consumed
