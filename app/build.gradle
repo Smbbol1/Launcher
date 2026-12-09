@@ -19,7 +19,7 @@ android
 
         // Versioning
         def runNum = System.getenv("GITHUB_RUN_NUMBER")
-        versionCode (runNum != null && !runNum.isEmpty()) ? (100 + runNum.toInteger()) : 100
+        versionCode((runNum != null && !runNum.isEmpty()) ? (100 + runNum.toInteger()) : 100)
         versionName "v7.8.4"
 
         ndk
