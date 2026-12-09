@@ -33,6 +33,7 @@ import androidx.appcompat.app.AppCompatDialog ;
 import com.vincent_falzon.discreetlauncher.ActivityMain ;
 import com.vincent_falzon.discreetlauncher.R ;
 import com.vincent_falzon.discreetlauncher.settings.ActivityExportImport ;
+import com.vincent_falzon.discreetlauncher.settings.ActivityPersonalSettings ;
 import com.vincent_falzon.discreetlauncher.settings.ActivitySettingsAppearance ;
 import com.vincent_falzon.discreetlauncher.settings.ActivitySettingsOperation ;
 
@@ -65,6 +66,7 @@ public class DialogMenu extends AppCompatDialog implements View.OnClickListener
 		dialogView.findViewById(R.id.menu_help).setOnClickListener(this) ;
 		dialogView.findViewById(R.id.menu_about).setOnClickListener(this) ;
 		dialogView.findViewById(R.id.menu_changelog).setOnClickListener(this) ;
+		dialogView.findViewById(R.id.menu_personal_settings).setOnClickListener(this) ;
 	}
 
 
@@ -142,6 +144,11 @@ public class DialogMenu extends AppCompatDialog implements View.OnClickListener
 				DialogChangelog dialog = new DialogChangelog(context) ;
 				dialog.show() ;
 				return ;
+			}
+			else if(selection == R.id.menu_personal_settings)
+			{
+				// Open the Personal Settings activity
+				context.startActivity(new Intent().setClass(context, ActivityPersonalSettings.class)) ;
 			}
 
 		// Dismiss the menu

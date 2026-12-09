@@ -58,6 +58,7 @@ import com.vincent_falzon.discreetlauncher.events.ShortcutLegacyListener ;
 import com.vincent_falzon.discreetlauncher.events.PackagesListener ;
 import com.vincent_falzon.discreetlauncher.menu.DialogMenu ;
 import com.vincent_falzon.discreetlauncher.quickaccess.NotificationDisplayer ;
+import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
 
 /**
  * Main activity managing the home screen and app drawer.
@@ -636,6 +637,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		// Let the parent actions be performed
 		super.onResume() ;
+		FloatingHandleService.syncServiceState(this) ;
 
 		// Hide the favorites panel and the applications drawer
 		keepMenuAccessible() ;

@@ -24,6 +24,17 @@
     <string name="menu_help">Ayuda</string>
     <string name="menu_about">Acerca de</string>
     <string name="menu_changelog">Registro de cambios</string>
+    <string name="menu_personal_settings">Ajustes personales</string>
+    <string name="floating_icon_title">Icono flotante</string>
+    <string name="floating_enable">Activar línea flotante</string>
+    <string name="floating_enable_help">Muestra una línea en el borde derecho para abrir favoritos</string>
+    <string name="floating_width">Ajuste de ancho</string>
+    <string name="floating_height">Ajuste de largo</string>
+    <string name="floating_sensitivity">Ajuste de sensibilidad (ancho táctil)</string>
+    <string name="floating_opacity">Opacidad de la línea</string>
+    <string name="floating_lock_position">Bloquear posición</string>
+    <string name="floating_lock_help">Desactiva para deslizar y ubicar la línea en cualquier altura</string>
+    <string name="floating_permission_required">Se requiere permiso de superposición para mostrar la línea flotante</string>
 
     <!-- Long click menu -->
     <string name="long_click_dialog_title">¿Qué quieres hacer?</string>

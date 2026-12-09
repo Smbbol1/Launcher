@@ -24,6 +24,17 @@
     <string name="menu_help">Help</string>
     <string name="menu_about">About</string>
     <string name="menu_changelog">Changelog</string>
+    <string name="menu_personal_settings">Personal settings</string>
+    <string name="floating_icon_title">Floating icon</string>
+    <string name="floating_enable">Enable floating line</string>
+    <string name="floating_enable_help">Displays a discrete line on the right edge to open favorites</string>
+    <string name="floating_width">Line width</string>
+    <string name="floating_height">Line length</string>
+    <string name="floating_sensitivity">Touch sensitivity width</string>
+    <string name="floating_opacity">Line opacity</string>
+    <string name="floating_lock_position">Lock vertical position</string>
+    <string name="floating_lock_help">Disable to drag the line up or down along the right edge</string>
+    <string name="floating_permission_required">Overlay permission is required to display the floating line</string>
 
     <!-- Long click menu -->
     <string name="long_click_dialog_title">What do you want to do?</string>

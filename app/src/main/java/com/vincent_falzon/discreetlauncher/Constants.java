@@ -86,6 +86,15 @@ public interface Constants
 	String SWIPE_LEFTWARDS = "swipe_leftwards" ;
 	String SWIPE_RIGHTWARDS = "swipe_rightwards" ;
 
+	// Constants related to personal floating edge handle
+	String FLOATING_ENABLED = "floating_enabled" ;
+	String FLOATING_WIDTH_DP = "floating_width_dp" ;
+	String FLOATING_HEIGHT_DP = "floating_height_dp" ;
+	String FLOATING_SENSITIVITY_DP = "floating_sensitivity_dp" ;
+	String FLOATING_OPACITY = "floating_opacity" ;
+	String FLOATING_POS_Y = "floating_pos_y" ;
+	String FLOATING_LOCKED = "floating_locked" ;
+
 	// Constants represetings fallback colors
 	String COLOR_FOR_OVERLAY = "#66000000" ;
 	String COLOR_FOR_DENSE_OVERLAY = "#EB333333" ;

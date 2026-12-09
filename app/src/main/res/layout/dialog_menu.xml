@@ -74,6 +74,14 @@
             app:drawableStartCompat="@drawable/ic_menu_agenda"
             style="@style/MainMenu_Entry"/>
 
+        <View style="@style/MainMenu_Divider"/>
+
+        <TextView
+            android:id="@+id/menu_personal_settings"
+            android:text="@string/menu_personal_settings"
+            app:drawableStartCompat="@drawable/ic_menu_preferences"
+            style="@style/MainMenu_Entry"/>
+
     </LinearLayout>
 
 </ScrollView>
