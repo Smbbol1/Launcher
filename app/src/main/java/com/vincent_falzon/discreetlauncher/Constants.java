@@ -94,6 +94,8 @@ public interface Constants
 	String FLOATING_OPACITY = "floating_opacity" ;
 	String FLOATING_POS_Y = "floating_pos_y" ;
 	String FLOATING_LOCKED = "floating_locked" ;
+	String FLOATING_COLUMNS = "floating_columns" ;
+	String FLOATING_PANEL_WIDTH_DP = "floating_panel_width_dp" ;
 
 	// Constants represetings fallback colors
 	String COLOR_FOR_OVERLAY = "#66000000" ;

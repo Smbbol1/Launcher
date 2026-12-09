@@ -5,13 +5,16 @@ import android.content.ClipboardManager ;
 import android.content.Context ;
 import android.content.Intent ;
 import android.content.SharedPreferences ;
+import android.graphics.Color ;
 import android.graphics.Typeface ;
+import android.graphics.drawable.GradientDrawable ;
 import android.net.Uri ;
 import android.os.Build ;
 import android.os.Bundle ;
 import android.os.Environment ;
 import android.provider.Settings ;
 import android.util.TypedValue ;
+import android.view.Gravity ;
 import android.view.ViewGroup ;
 import android.widget.LinearLayout ;
 import android.widget.ScrollView ;
@@ -41,17 +44,18 @@ private SeekBar seekWidth ;
 private SeekBar seekHeight ;
 private SeekBar seekSensitivity ;
 private SeekBar seekOpacity ;
+private SeekBar seekPanelWidth ;
 private TextView labelWidth ;
 private TextView labelHeight ;
 private TextView labelSensitivity ;
 private TextView labelOpacity ;
-
+private TextView labelPanelWidth ;
+private final TextView[] colButtons = new TextView[4] ;
 
 private int dp(int value)
 {
 return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics())) ;
 }
-
 
 @Override
 protected void onCreate(Bundle savedInstanceState)
@@ -67,7 +71,7 @@ scroll.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_P
 
 LinearLayout root = new LinearLayout(this) ;
 root.setOrientation(LinearLayout.VERTICAL) ;
-root.setPadding(dp(16), dp(16), dp(16), dp(16)) ;
+root.setPadding(dp(16), dp(16), dp(16), dp(24)) ;
 root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
 scroll.addView(root) ;
 
@@ -94,23 +98,55 @@ TextView helpLocked = new TextView(this) ;
 helpLocked.setText(R.string.floating_lock_help) ;
 helpLocked.setTextSize(13) ;
 helpLocked.setAlpha(0.75f) ;
-helpLocked.setPadding(0, dp(4), 0, dp(20)) ;
+helpLocked.setPadding(0, dp(4), 0, dp(18)) ;
 root.addView(helpLocked) ;
 
+TextView labelColumns = addBoldLabel(root) ;
+labelColumns.setText(R.string.floating_columns) ;
+
+LinearLayout colRow = new LinearLayout(this) ;
+colRow.setOrientation(LinearLayout.HORIZONTAL) ;
+colRow.setPadding(0, dp(6), 0, dp(14)) ;
+root.addView(colRow) ;
+
+int savedColumns = Math.max(1, Math.min(4, prefs.getInt(Constants.FLOATING_COLUMNS, 2))) ;
+for(int i = 0 ; i < 4 ; i++)
+{
+final int colCount = i + 1 ;
+TextView btn = new TextView(this) ;
+btn.setText(String.valueOf(colCount)) ;
+btn.setTextSize(15) ;
+btn.setTypeface(null, Typeface.BOLD) ;
+btn.setGravity(Gravity.CENTER) ;
+btn.setPadding(0, dp(10), 0, dp(10)) ;
+LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
+if(i < 3) lp.setMarginEnd(dp(8)) ;
+btn.setLayoutParams(lp) ;
+btn.setOnClickListener(v -> {
+prefs.edit().putInt(Constants.FLOATING_COLUMNS, colCount).apply() ;
+updateColumnButtons(colCount) ;
+if(prefs.getBoolean(Constants.FLOATING_ENABLED, false))
+FloatingHandleService.syncServiceState(this) ;
+}) ;
+colButtons[i] = btn ;
+colRow.addView(btn) ;
+}
+updateColumnButtons(savedColumns) ;
+
+labelPanelWidth = addBoldLabel(root) ;
+seekPanelWidth = addSeekBar(root, 264) ;
 labelWidth = addBoldLabel(root) ;
 seekWidth = addSeekBar(root, 18) ;
-
 labelHeight = addBoldLabel(root) ;
 seekHeight = addSeekBar(root, 260) ;
-
 labelSensitivity = addBoldLabel(root) ;
 seekSensitivity = addSeekBar(root, 64) ;
-
 labelOpacity = addBoldLabel(root) ;
 seekOpacity = addSeekBar(root, 90) ;
 
 setContentView(scroll) ;
 
+int panelWidthDp = prefs.getInt(Constants.FLOATING_PANEL_WIDTH_DP, 168) ;
 int widthDp = prefs.getInt(Constants.FLOATING_WIDTH_DP, 4) ;
 int heightDp = prefs.getInt(Constants.FLOATING_HEIGHT_DP, 110) ;
 int sensitivityDp = prefs.getInt(Constants.FLOATING_SENSITIVITY_DP, 24) ;
@@ -119,12 +155,13 @@ int opacity = prefs.getInt(Constants.FLOATING_OPACITY, 80) ;
 switchEnabled.setChecked(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) ;
 switchLocked.setChecked(prefs.getBoolean(Constants.FLOATING_LOCKED, false)) ;
 
+seekPanelWidth.setProgress(Math.max(0, panelWidthDp - 76)) ;
 seekWidth.setProgress(Math.max(0, widthDp - 2)) ;
 seekHeight.setProgress(Math.max(0, heightDp - 40)) ;
 seekSensitivity.setProgress(Math.max(0, sensitivityDp - 8)) ;
 seekOpacity.setProgress(Math.max(0, opacity - 10)) ;
 
-updateLabels(widthDp, heightDp, sensitivityDp, opacity) ;
+updateLabels(panelWidthDp, widthDp, heightDp, sensitivityDp, opacity) ;
 
 switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
 try
@@ -140,10 +177,7 @@ return ;
 prefs.edit().putBoolean(Constants.FLOATING_ENABLED, isChecked).apply() ;
 FloatingHandleService.syncServiceState(this) ;
 }
-catch(Throwable t)
-{
-logAndShowCrash(t) ;
-}
+catch(Throwable t) { logAndShowCrash(t) ; }
 }) ;
 
 switchLocked.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -156,14 +190,15 @@ SeekBar.OnSeekBarChangeListener seekListener = new SeekBar.OnSeekBarChangeListen
 @Override
 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser)
 {
+int pw = seekPanelWidth.getProgress() + 76 ;
 int w = seekWidth.getProgress() + 2 ;
 int h = seekHeight.getProgress() + 40 ;
 int s = seekSensitivity.getProgress() + 8 ;
 int o = seekOpacity.getProgress() + 10 ;
 
-updateLabels(w, h, s, o) ;
-
+updateLabels(pw, w, h, s, o) ;
 prefs.edit()
+.putInt(Constants.FLOATING_PANEL_WIDTH_DP, pw)
 .putInt(Constants.FLOATING_WIDTH_DP, w)
 .putInt(Constants.FLOATING_HEIGHT_DP, h)
 .putInt(Constants.FLOATING_SENSITIVITY_DP, s)
@@ -171,29 +206,42 @@ prefs.edit()
 .apply() ;
 
 if(prefs.getBoolean(Constants.FLOATING_ENABLED, false))
-{
 FloatingHandleService.syncServiceState(ActivityPersonalSettings.this) ;
 }
-}
-
-@Override
-public void onStartTrackingTouch(SeekBar seekBar) { }
-
-@Override
-public void onStopTrackingTouch(SeekBar seekBar) { }
+@Override public void onStartTrackingTouch(SeekBar seekBar) { }
+@Override public void onStopTrackingTouch(SeekBar seekBar) { }
 } ;
 
+seekPanelWidth.setOnSeekBarChangeListener(seekListener) ;
 seekWidth.setOnSeekBarChangeListener(seekListener) ;
 seekHeight.setOnSeekBarChangeListener(seekListener) ;
 seekSensitivity.setOnSeekBarChangeListener(seekListener) ;
 seekOpacity.setOnSeekBarChangeListener(seekListener) ;
 }
-catch(Throwable t)
-{
-logAndShowCrash(t) ;
-}
+catch(Throwable t) { logAndShowCrash(t) ; }
 }
 
+private void updateColumnButtons(int selectedColumns)
+{
+for(int i = 0 ; i < 4 ; i++)
+{
+boolean active = (i + 1) == selectedColumns ;
+GradientDrawable bg = new GradientDrawable() ;
+bg.setCornerRadius(dp(10)) ;
+if(active)
+{
+bg.setColor(Color.rgb(45, 125, 210)) ;
+colButtons[i].setTextColor(Color.WHITE) ;
+}
+else
+{
+bg.setColor(Color.argb(35, 128, 128, 128)) ;
+bg.setStroke(dp(1), Color.argb(90, 128, 128, 128)) ;
+colButtons[i].setTextColor(Color.GRAY) ;
+}
+colButtons[i].setBackground(bg) ;
+}
+}
 
 private TextView addBoldLabel(LinearLayout parent)
 {
@@ -205,7 +253,6 @@ parent.addView(tv) ;
 return tv ;
 }
 
-
 private SeekBar addSeekBar(LinearLayout parent, int max)
 {
 SeekBar sb = new SeekBar(this) ;
@@ -215,7 +262,6 @@ parent.addView(sb) ;
 return sb ;
 }
 
-
 private void logAndShowCrash(Throwable t)
 {
 StringWriter sw = new StringWriter() ;
@@ -223,8 +269,7 @@ t.printStackTrace(new PrintWriter(sw)) ;
 String report = "CRASH EN ActivityPersonalSettings:\n" + sw.toString() ;
 try
 {
-File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) ;
-File file = new File(dir, "crash_report.txt") ;
+File file = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "crash_report.txt") ;
 FileWriter fw = new FileWriter(file, false) ;
 fw.write(report) ;
 fw.close() ;
@@ -243,15 +288,14 @@ Toast.makeText(this, "Reporte copiado", Toast.LENGTH_SHORT).show() ;
 .show() ;
 }
 
-
-private void updateLabels(int widthDp, int heightDp, int sensitivityDp, int opacity)
+private void updateLabels(int panelWidthDp, int widthDp, int heightDp, int sensitivityDp, int opacity)
 {
+labelPanelWidth.setText(getString(R.string.floating_panel_width) + " (" + panelWidthDp + " dp)") ;
 labelWidth.setText(getString(R.string.floating_width) + " (" + widthDp + " dp)") ;
 labelHeight.setText(getString(R.string.floating_height) + " (" + heightDp + " dp)") ;
 labelSensitivity.setText(getString(R.string.floating_sensitivity) + " (" + sensitivityDp + " dp)") ;
 labelOpacity.setText(getString(R.string.floating_opacity) + " (" + opacity + "%)") ;
 }
-
 
 @Override
 protected void onActivityResult(int requestCode, int resultCode, Intent data)

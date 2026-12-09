@@ -35,6 +35,8 @@
     <string name="floating_lock_position">Lock vertical position</string>
     <string name="floating_lock_help">Disable to drag the line up or down along the right edge</string>
     <string name="floating_permission_required">Overlay permission is required to display the floating line</string>
+    <string name="floating_columns">Number of columns</string>
+    <string name="floating_panel_width">Favorites panel total width</string>
 
     <!-- Long click menu -->
     <string name="long_click_dialog_title">What do you want to do?</string>

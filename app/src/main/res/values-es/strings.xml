@@ -35,6 +35,8 @@
     <string name="floating_lock_position">Bloquear posición</string>
     <string name="floating_lock_help">Desactiva para deslizar y ubicar la línea en cualquier altura</string>
     <string name="floating_permission_required">Se requiere permiso de superposición para mostrar la línea flotante</string>
+    <string name="floating_columns">Número de columnas</string>
+    <string name="floating_panel_width">Ancho total del panel de favoritos</string>
 
     <!-- Long click menu -->
     <string name="long_click_dialog_title">¿Qué quieres hacer?</string>
