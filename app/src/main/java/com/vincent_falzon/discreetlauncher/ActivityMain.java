@@ -841,10 +841,6 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 			int swipe_trigger_distance = Math.round(34 * density) ;
 			if((Math.abs(y_distance) > Math.abs(x_distance)) && (Math.abs(y_distance) > swipe_trigger_distance))
 				{
-					String vertical_key = (y_distance > 0) ? Constants.SWIPE_UPWARDS : Constants.SWIPE_DOWNWARDS ;
-					String vertical_action = settings.getString(vertical_key, Constants.NONE) ;
-					if(!Constants.NONE.equals(vertical_action))
-						return Utils.searchAndStartApplication(homeScreen, settings, vertical_key) ;
 
 					String vertical_key = (y_distance > 0) ? Constants.SWIPE_UPWARDS : Constants.SWIPE_DOWNWARDS ;
 					String vertical_action = settings.getString(vertical_key, Constants.NONE) ;
