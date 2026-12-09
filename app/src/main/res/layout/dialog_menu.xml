@@ -3,7 +3,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:fadeScrollbars="false">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -54,6 +55,12 @@
             app:drawableStartCompat="@drawable/ic_menu_upload"
             style="@style/MainMenu_Entry"/>
 
+        <TextView
+            android:id="@+id/menu_personal_settings"
+            android:text="@string/menu_personal_settings"
+            app:drawableStartCompat="@drawable/ic_menu_preferences"
+            style="@style/MainMenu_Entry"/>
+
         <View style="@style/MainMenu_Divider"/>
 
         <TextView
@@ -74,13 +81,7 @@
             app:drawableStartCompat="@drawable/ic_menu_agenda"
             style="@style/MainMenu_Entry"/>
 
-        <View style="@style/MainMenu_Divider"/>
 
-        <TextView
-            android:id="@+id/menu_personal_settings"
-            android:text="@string/menu_personal_settings"
-            app:drawableStartCompat="@drawable/ic_menu_preferences"
-            style="@style/MainMenu_Entry"/>
 
     </LinearLayout>
 

@@ -27,10 +27,27 @@ android
         }
     }
 
+    signingConfigs
+    {
+        fixedSign
+        {
+            def ksFile = file("keystore.jks")
+            if (ksFile.exists() && System.getenv("STORE_PASSWORD") != null) {
+                storeFile ksFile
+                storePassword System.getenv("STORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes
     {
         debug
         {
+            if (file("keystore.jks").exists() && System.getenv("STORE_PASSWORD") != null) {
+                signingConfig signingConfigs.fixedSign
+            }
             // Allow usage of the version name in XML
             resValue "string", "app_version", "${defaultConfig.versionName}.dbg"
         }
