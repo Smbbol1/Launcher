@@ -13,9 +13,13 @@ import android.os.Build ;
 import android.os.Bundle ;
 import android.os.Environment ;
 import android.provider.Settings ;
+import android.text.InputType ;
 import android.util.TypedValue ;
 import android.view.Gravity ;
+import android.view.View ;
 import android.view.ViewGroup ;
+import android.widget.EditText ;
+import android.widget.GridLayout ;
 import android.widget.LinearLayout ;
 import android.widget.ScrollView ;
 import android.widget.SeekBar ;
@@ -25,32 +29,38 @@ import androidx.appcompat.app.AlertDialog ;
 import androidx.appcompat.app.AppCompatActivity ;
 import androidx.appcompat.widget.SwitchCompat ;
 import androidx.preference.PreferenceManager ;
+import com.vincent_falzon.discreetlauncher.ActivityMain ;
 import com.vincent_falzon.discreetlauncher.Constants ;
 import com.vincent_falzon.discreetlauncher.R ;
+import com.vincent_falzon.discreetlauncher.core.Application ;
+import com.vincent_falzon.discreetlauncher.core.ApplicationsList ;
+import com.vincent_falzon.discreetlauncher.core.Folder ;
+import com.vincent_falzon.discreetlauncher.core.Search ;
+import com.vincent_falzon.discreetlauncher.core.Shortcut ;
+import com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
+import com.vincent_falzon.discreetlauncher.quickaccess.GestureActionExecutor ;
 import java.io.File ;
 import java.io.FileWriter ;
 import java.io.PrintWriter ;
 import java.io.StringWriter ;
+import java.util.ArrayList ;
 
 public class ActivityPersonalSettings extends AppCompatActivity
 {
 private static final int REQUEST_OVERLAY_PERMISSION = 4010 ;
 
 private SharedPreferences prefs ;
-private SwitchCompat switchEnabled ;
-private SwitchCompat switchLocked ;
-private SeekBar seekWidth ;
-private SeekBar seekHeight ;
-private SeekBar seekSensitivity ;
-private SeekBar seekOpacity ;
-private SeekBar seekPanelWidth ;
-private TextView labelWidth ;
-private TextView labelHeight ;
-private TextView labelSensitivity ;
-private TextView labelOpacity ;
-private TextView labelPanelWidth ;
+private SwitchCompat switchEnabled, switchLocked ;
+private SeekBar seekWidth, seekHeight, seekSensitivity, seekOpacity, seekPanelWidth ;
+private SeekBar seekTopPct, seekMidPct, seekBotPct, seekMultiTapMs ;
+private TextView labelWidth, labelHeight, labelSensitivity, labelOpacity, labelPanelWidth ;
+private TextView labelTopPct, labelMidPct, labelBotPct, labelMultiTapMs ;
+private TextView btnTopColor, btnMidColor, btnBotColor ;
 private final TextView[] colButtons = new TextView[4] ;
+private final TextView[] zoneTabs = new TextView[3] ;
+private LinearLayout gestureCardsContainer ;
+private String selectedGestureZone = "top" ;
 
 private int dp(int value)
 {
@@ -71,7 +81,7 @@ scroll.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_P
 
 LinearLayout root = new LinearLayout(this) ;
 root.setOrientation(LinearLayout.VERTICAL) ;
-root.setPadding(dp(16), dp(16), dp(16), dp(24)) ;
+root.setPadding(dp(16), dp(16), dp(16), dp(28)) ;
 root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
 scroll.addView(root) ;
 
@@ -81,12 +91,8 @@ switchEnabled.setTextSize(16) ;
 switchEnabled.setTypeface(null, Typeface.BOLD) ;
 root.addView(switchEnabled) ;
 
-TextView helpEnabled = new TextView(this) ;
-helpEnabled.setText(R.string.floating_enable_help) ;
-helpEnabled.setTextSize(13) ;
-helpEnabled.setAlpha(0.75f) ;
-helpEnabled.setPadding(0, dp(4), 0, dp(16)) ;
-root.addView(helpEnabled) ;
+TextView helpEnabled = addSubText(root, getString(R.string.floating_enable_help)) ;
+helpEnabled.setPadding(0, dp(4), 0, dp(14)) ;
 
 switchLocked = new SwitchCompat(this) ;
 switchLocked.setText(R.string.floating_lock_position) ;
@@ -94,12 +100,20 @@ switchLocked.setTextSize(16) ;
 switchLocked.setTypeface(null, Typeface.BOLD) ;
 root.addView(switchLocked) ;
 
-TextView helpLocked = new TextView(this) ;
-helpLocked.setText(R.string.floating_lock_help) ;
-helpLocked.setTextSize(13) ;
-helpLocked.setAlpha(0.75f) ;
-helpLocked.setPadding(0, dp(4), 0, dp(18)) ;
-root.addView(helpLocked) ;
+TextView helpLocked = addSubText(root, getString(R.string.floating_lock_help)) ;
+helpLocked.setPadding(0, dp(4), 0, dp(16)) ;
+
+labelTopPct = addBoldLabel(root) ;
+btnTopColor = addColorButton(root, Constants.FLOATING_TOP_COLOR, Color.WHITE) ;
+seekTopPct = addSeekBar(root, 100) ;
+
+labelMidPct = addBoldLabel(root) ;
+btnMidColor = addColorButton(root, Constants.FLOATING_MID_COLOR, Color.rgb(45, 125, 210)) ;
+seekMidPct = addSeekBar(root, 100) ;
+
+labelBotPct = addBoldLabel(root) ;
+btnBotColor = addColorButton(root, Constants.FLOATING_BOT_COLOR, Color.WHITE) ;
+seekBotPct = addSeekBar(root, 100) ;
 
 TextView labelColumns = addBoldLabel(root) ;
 labelColumns.setText(R.string.floating_columns) ;
@@ -113,25 +127,19 @@ int savedColumns = Math.max(1, Math.min(4, prefs.getInt(Constants.FLOATING_COLUM
 for(int i = 0 ; i < 4 ; i++)
 {
 final int colCount = i + 1 ;
-TextView btn = new TextView(this) ;
-btn.setText(String.valueOf(colCount)) ;
-btn.setTextSize(15) ;
-btn.setTypeface(null, Typeface.BOLD) ;
-btn.setGravity(Gravity.CENTER) ;
-btn.setPadding(0, dp(10), 0, dp(10)) ;
+TextView btn = buildPillButton(String.valueOf(colCount)) ;
 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
 if(i < 3) lp.setMarginEnd(dp(8)) ;
 btn.setLayoutParams(lp) ;
 btn.setOnClickListener(v -> {
 prefs.edit().putInt(Constants.FLOATING_COLUMNS, colCount).apply() ;
-updateColumnButtons(colCount) ;
-if(prefs.getBoolean(Constants.FLOATING_ENABLED, false))
-FloatingHandleService.syncServiceState(this) ;
+updatePillRow(colButtons, colCount - 1) ;
+if(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) FloatingHandleService.syncServiceState(this) ;
 }) ;
 colButtons[i] = btn ;
 colRow.addView(btn) ;
 }
-updateColumnButtons(savedColumns) ;
+updatePillRow(colButtons, savedColumns - 1) ;
 
 labelPanelWidth = addBoldLabel(root) ;
 seekPanelWidth = addSeekBar(root, 264) ;
@@ -144,24 +152,73 @@ seekSensitivity = addSeekBar(root, 64) ;
 labelOpacity = addBoldLabel(root) ;
 seekOpacity = addSeekBar(root, 90) ;
 
+// Gesture Actions Section
+TextView gestureHeader = new TextView(this) ;
+gestureHeader.setText("Acciones de los gestos") ;
+gestureHeader.setTextSize(18) ;
+gestureHeader.setTypeface(null, Typeface.BOLD) ;
+gestureHeader.setPadding(0, dp(20), 0, dp(8)) ;
+root.addView(gestureHeader) ;
+
+labelMultiTapMs = addBoldLabel(root) ;
+seekMultiTapMs = addSeekBar(root, 40) ;
+addSubText(root, "Si doble y triple toque están en «Sin acción», el toque simple se ejecuta inmediatamente.") ;
+
+LinearLayout zoneRow = new LinearLayout(this) ;
+zoneRow.setOrientation(LinearLayout.HORIZONTAL) ;
+zoneRow.setPadding(0, dp(12), 0, dp(10)) ;
+root.addView(zoneRow) ;
+
+String[] zoneTitles = {"Superior", "Media", "Inferior"} ;
+final String[] zoneKeys = {"top", "mid", "bot"} ;
+for(int i = 0 ; i < 3 ; i++)
+{
+final int idx = i ;
+TextView tab = buildPillButton(zoneTitles[i]) ;
+LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
+if(i < 2) lp.setMarginEnd(dp(8)) ;
+tab.setLayoutParams(lp) ;
+tab.setOnClickListener(v -> {
+selectedGestureZone = zoneKeys[idx] ;
+updatePillRow(zoneTabs, idx) ;
+rebuildGestureCards() ;
+}) ;
+zoneTabs[i] = tab ;
+zoneRow.addView(tab) ;
+}
+updatePillRow(zoneTabs, 0) ;
+
+gestureCardsContainer = new LinearLayout(this) ;
+gestureCardsContainer.setOrientation(LinearLayout.VERTICAL) ;
+root.addView(gestureCardsContainer) ;
+rebuildGestureCards() ;
+
 setContentView(scroll) ;
 
+int topPct = prefs.getInt(Constants.FLOATING_TOP_PCT, 33) ;
+int midPct = prefs.getInt(Constants.FLOATING_MID_PCT, 34) ;
+int botPct = prefs.getInt(Constants.FLOATING_BOT_PCT, 33) ;
 int panelWidthDp = prefs.getInt(Constants.FLOATING_PANEL_WIDTH_DP, 168) ;
 int widthDp = prefs.getInt(Constants.FLOATING_WIDTH_DP, 4) ;
 int heightDp = prefs.getInt(Constants.FLOATING_HEIGHT_DP, 110) ;
 int sensitivityDp = prefs.getInt(Constants.FLOATING_SENSITIVITY_DP, 24) ;
 int opacity = prefs.getInt(Constants.FLOATING_OPACITY, 80) ;
+int multiTapMs = prefs.getInt("floating_multi_tap_ms", 180) ;
 
 switchEnabled.setChecked(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) ;
 switchLocked.setChecked(prefs.getBoolean(Constants.FLOATING_LOCKED, false)) ;
 
+seekTopPct.setProgress(topPct) ;
+seekMidPct.setProgress(midPct) ;
+seekBotPct.setProgress(botPct) ;
 seekPanelWidth.setProgress(Math.max(0, panelWidthDp - 76)) ;
 seekWidth.setProgress(Math.max(0, widthDp - 2)) ;
 seekHeight.setProgress(Math.max(0, heightDp - 40)) ;
 seekSensitivity.setProgress(Math.max(0, sensitivityDp - 8)) ;
 seekOpacity.setProgress(Math.max(0, opacity - 10)) ;
+seekMultiTapMs.setProgress(Math.max(0, Math.min(40, multiTapMs / 10))) ;
 
-updateLabels(panelWidthDp, widthDp, heightDp, sensitivityDp, opacity) ;
+updateLabels(topPct, midPct, botPct, panelWidthDp, widthDp, heightDp, sensitivityDp, opacity, multiTapMs) ;
 
 switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
 try
@@ -190,19 +247,27 @@ SeekBar.OnSeekBarChangeListener seekListener = new SeekBar.OnSeekBarChangeListen
 @Override
 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser)
 {
+int tp = seekTopPct.getProgress() ;
+int mp = seekMidPct.getProgress() ;
+int bp = seekBotPct.getProgress() ;
 int pw = seekPanelWidth.getProgress() + 76 ;
 int w = seekWidth.getProgress() + 2 ;
 int h = seekHeight.getProgress() + 40 ;
 int s = seekSensitivity.getProgress() + 8 ;
 int o = seekOpacity.getProgress() + 10 ;
+int mt = seekMultiTapMs.getProgress() * 10 ;
 
-updateLabels(pw, w, h, s, o) ;
+updateLabels(tp, mp, bp, pw, w, h, s, o, mt) ;
 prefs.edit()
+.putInt(Constants.FLOATING_TOP_PCT, tp)
+.putInt(Constants.FLOATING_MID_PCT, mp)
+.putInt(Constants.FLOATING_BOT_PCT, bp)
 .putInt(Constants.FLOATING_PANEL_WIDTH_DP, pw)
 .putInt(Constants.FLOATING_WIDTH_DP, w)
 .putInt(Constants.FLOATING_HEIGHT_DP, h)
 .putInt(Constants.FLOATING_SENSITIVITY_DP, s)
 .putInt(Constants.FLOATING_OPACITY, o)
+.putInt("floating_multi_tap_ms", mt)
 .apply() ;
 
 if(prefs.getBoolean(Constants.FLOATING_ENABLED, false))
@@ -212,34 +277,259 @@ FloatingHandleService.syncServiceState(ActivityPersonalSettings.this) ;
 @Override public void onStopTrackingTouch(SeekBar seekBar) { }
 } ;
 
+seekTopPct.setOnSeekBarChangeListener(seekListener) ;
+seekMidPct.setOnSeekBarChangeListener(seekListener) ;
+seekBotPct.setOnSeekBarChangeListener(seekListener) ;
 seekPanelWidth.setOnSeekBarChangeListener(seekListener) ;
 seekWidth.setOnSeekBarChangeListener(seekListener) ;
 seekHeight.setOnSeekBarChangeListener(seekListener) ;
 seekSensitivity.setOnSeekBarChangeListener(seekListener) ;
 seekOpacity.setOnSeekBarChangeListener(seekListener) ;
+seekMultiTapMs.setOnSeekBarChangeListener(seekListener) ;
 }
 catch(Throwable t) { logAndShowCrash(t) ; }
 }
 
-private void updateColumnButtons(int selectedColumns)
+private void rebuildGestureCards()
 {
-for(int i = 0 ; i < 4 ; i++)
+if(gestureCardsContainer == null) return ;
+gestureCardsContainer.removeAllViews() ;
+
+String[] gestureTypes = {"tap1", "tap2", "tap3", "swipe_left", "swipe_right", "swipe_up", "swipe_down"} ;
+String[] gestureTitles = {
+"Un toque",
+"Doble toque",
+"Triple toque",
+"Deslizar derecha a izquierda",
+"Deslizar izquierda a derecha",
+"Deslizar hacia arriba",
+"Deslizar hacia abajo"
+} ;
+
+for(int i = 0 ; i < gestureTypes.length ; i++)
 {
-boolean active = (i + 1) == selectedColumns ;
+final String gType = gestureTypes[i] ;
+final String baseKey = "fg_" + selectedGestureZone + "_" + gType ;
+final String defaultAct = ("tap1".equals(gType) || "swipe_left".equals(gType)) ? "toggle_panel" : "none" ;
+
+TextView title = addBoldLabel(gestureCardsContainer) ;
+title.setText(gestureTitles[i]) ;
+
+final TextView actionBtn = new TextView(this) ;
+actionBtn.setTextSize(14) ;
+actionBtn.setTypeface(null, Typeface.BOLD) ;
+actionBtn.setGravity(Gravity.CENTER) ;
+actionBtn.setPadding(dp(14), dp(10), dp(14), dp(10)) ;
+GradientDrawable pill = new GradientDrawable() ;
+pill.setCornerRadius(dp(20)) ;
+pill.setColor(Color.argb(40, 45, 125, 210)) ;
+pill.setStroke(dp(1), Color.rgb(45, 125, 210)) ;
+actionBtn.setBackground(pill) ;
+
+LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+alp.setMargins(0, dp(4), 0, dp(6)) ;
+actionBtn.setLayoutParams(alp) ;
+refreshGestureActionButton(actionBtn, baseKey, defaultAct) ;
+
+actionBtn.setOnClickListener(v -> {
+new AlertDialog.Builder(this)
+.setTitle(gestureTitles[i])
+.setItems(GestureActionExecutor.ACTION_LABELS_ES, (d, which) -> {
+String chosenKey = GestureActionExecutor.ACTION_KEYS[which] ;
+prefs.edit().putString(baseKey, chosenKey).apply() ;
+refreshGestureActionButton(actionBtn, baseKey, defaultAct) ;
+
+if("open_app".equals(chosenKey))
+{
+showAppPickerForGesture(baseKey, actionBtn, defaultAct) ;
+}
+else if(GestureActionExecutor.requiresAccessibility(chosenKey) && !CleanUninstallAccessibilityService.isServiceEnabled(this))
+{
+Toast.makeText(this, R.string.accessibility_required_msg, Toast.LENGTH_LONG).show() ;
+startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) ;
+}
+})
+.show() ;
+}) ;
+gestureCardsContainer.addView(actionBtn) ;
+
+int savedDelay = prefs.getInt(baseKey + "_delay", 0) ;
+final TextView delayLabel = addSubText(gestureCardsContainer, "Demora de ejecución: " + savedDelay + " ms") ;
+
+SeekBar delaySeek = addSeekBar(gestureCardsContainer, 100) ;
+delaySeek.setProgress(Math.max(0, Math.min(100, savedDelay / 10))) ;
+delaySeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+{
+@Override
+public void onProgressChanged(SeekBar sb, int progress, boolean fromUser)
+{
+int ms = progress * 10 ;
+delayLabel.setText("Demora de ejecución: " + ms + " ms") ;
+prefs.edit().putInt(baseKey + "_delay", ms).apply() ;
+}
+@Override public void onStartTrackingTouch(SeekBar sb) { }
+@Override public void onStopTrackingTouch(SeekBar sb) { }
+}) ;
+}
+}
+
+private void refreshGestureActionButton(TextView btn, String baseKey, String defaultAct)
+{
+String act = prefs.getString(baseKey, defaultAct) ;
+String label = GestureActionExecutor.getActionLabel(act) ;
+if("open_app".equals(act))
+{
+String appName = prefs.getString(baseKey + "_app_name", "") ;
+if(!appName.isEmpty()) label = label + ": " + appName ;
+}
+btn.setText(label) ;
+btn.setTextColor("none".equals(act) ? Color.GRAY : Color.rgb(66, 165, 245)) ;
+}
+
+private void showAppPickerForGesture(final String baseKey, final TextView actionBtn, final String defaultAct)
+{
+ApplicationsList list = ActivityMain.getApplicationsList() ;
+if(list == null) { list = new ApplicationsList() ; list.update(this) ; }
+final ArrayList<Application> apps = new ArrayList<>() ;
+for(Application a : list.getApplications(true))
+{
+if(!(a instanceof Folder) && !(a instanceof Search) && !(a instanceof Shortcut)) apps.add(a) ;
+}
+String[] names = new String[apps.size()] ;
+for(int i = 0 ; i < apps.size() ; i++) names[i] = apps.get(i).getDisplayName() ;
+
+new AlertDialog.Builder(this)
+.setTitle("Elegir aplicación")
+.setItems(names, (d, which) -> {
+Application chosen = apps.get(which) ;
+prefs.edit()
+.putString(baseKey + "_app", chosen.getApk())
+.putString(baseKey + "_app_name", chosen.getDisplayName())
+.apply() ;
+refreshGestureActionButton(actionBtn, baseKey, defaultAct) ;
+})
+.show() ;
+}
+
+private TextView addColorButton(LinearLayout parent, final String prefKey, final int defaultColor)
+{
+final TextView btn = new TextView(this) ;
+btn.setTextSize(13.5f) ;
+btn.setTypeface(null, Typeface.BOLD) ;
+btn.setGravity(Gravity.CENTER) ;
+btn.setPadding(dp(12), dp(8), dp(12), dp(8)) ;
+LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+lp.setMargins(0, dp(4), 0, dp(4)) ;
+btn.setLayoutParams(lp) ;
+refreshColorButton(btn, prefs.getInt(prefKey, defaultColor)) ;
+btn.setOnClickListener(v -> showColorPaletteDialog(btn, prefKey, defaultColor)) ;
+parent.addView(btn) ;
+return btn ;
+}
+
+private void refreshColorButton(TextView btn, int color)
+{
+String hex = String.format("#%06X", (0xFFFFFF & color)) ;
+btn.setText(getString(R.string.floating_pick_color) + "  [" + hex + "]") ;
+GradientDrawable bg = new GradientDrawable() ;
+bg.setCornerRadius(dp(8)) ;
+bg.setColor(color) ;
+bg.setStroke(dp(1), Color.GRAY) ;
+btn.setBackground(bg) ;
+double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) ;
+btn.setTextColor(lum > 145 ? Color.BLACK : Color.WHITE) ;
+}
+
+private void showColorPaletteDialog(final TextView targetBtn, final String prefKey, final int defaultColor)
+{
+int currentColor = prefs.getInt(prefKey, defaultColor) ;
+int[] palette = {
+Color.WHITE, Color.LTGRAY, Color.GRAY, Color.BLACK,
+Color.rgb(45, 125, 210), Color.rgb(0, 188, 212), Color.rgb(0, 150, 136), Color.rgb(76, 175, 80),
+Color.rgb(255, 235, 59), Color.rgb(255, 152, 0), Color.rgb(244, 67, 54), Color.rgb(156, 39, 176)
+} ;
+
+LinearLayout box = new LinearLayout(this) ;
+box.setOrientation(LinearLayout.VERTICAL) ;
+box.setPadding(dp(16), dp(12), dp(16), dp(8)) ;
+
+GridLayout grid = new GridLayout(this) ;
+grid.setColumnCount(4) ;
+final EditText hexInput = new EditText(this) ;
+hexInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS) ;
+hexInput.setText(String.format("#%06X", (0xFFFFFF & currentColor))) ;
+
+for(int c : palette)
+{
+View swatch = new View(this) ;
+GridLayout.LayoutParams glp = new GridLayout.LayoutParams() ;
+glp.width = dp(48) ;
+glp.height = dp(38) ;
+glp.setMargins(dp(6), dp(6), dp(6), dp(6)) ;
+swatch.setLayoutParams(glp) ;
+GradientDrawable sd = new GradientDrawable() ;
+sd.setCornerRadius(dp(20)) ;
+sd.setColor(c) ;
+sd.setStroke(dp(1), Color.GRAY) ;
+swatch.setBackground(sd) ;
+swatch.setOnClickListener(v -> hexInput.setText(String.format("#%06X", (0xFFFFFF & c)))) ;
+grid.addView(swatch) ;
+}
+box.addView(grid) ;
+box.addView(hexInput) ;
+
+new AlertDialog.Builder(this)
+.setTitle(R.string.floating_pick_color)
+.setView(box)
+.setPositiveButton(R.string.button_apply, (d, w) -> {
+try
+{
+String raw = hexInput.getText().toString().trim() ;
+if(!raw.startsWith("#")) raw = "#" + raw ;
+int parsed = Color.parseColor(raw) ;
+prefs.edit().putInt(prefKey, parsed).apply() ;
+refreshColorButton(targetBtn, parsed) ;
+if(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) FloatingHandleService.syncServiceState(this) ;
+}
+catch(Exception e)
+{
+Toast.makeText(this, "HEX inválido (ej: #2D7DD2)", Toast.LENGTH_SHORT).show() ;
+}
+})
+.setNegativeButton(R.string.button_cancel, null)
+.show() ;
+}
+
+private TextView buildPillButton(String text)
+{
+TextView btn = new TextView(this) ;
+btn.setText(text) ;
+btn.setTextSize(14.5f) ;
+btn.setTypeface(null, Typeface.BOLD) ;
+btn.setGravity(Gravity.CENTER) ;
+btn.setPadding(0, dp(10), 0, dp(10)) ;
+return btn ;
+}
+
+private void updatePillRow(TextView[] buttons, int activeIndex)
+{
+for(int i = 0 ; i < buttons.length ; i++)
+{
+boolean active = (i == activeIndex) ;
 GradientDrawable bg = new GradientDrawable() ;
 bg.setCornerRadius(dp(10)) ;
 if(active)
 {
 bg.setColor(Color.rgb(45, 125, 210)) ;
-colButtons[i].setTextColor(Color.WHITE) ;
+buttons[i].setTextColor(Color.WHITE) ;
 }
 else
 {
 bg.setColor(Color.argb(35, 128, 128, 128)) ;
 bg.setStroke(dp(1), Color.argb(90, 128, 128, 128)) ;
-colButtons[i].setTextColor(Color.GRAY) ;
+buttons[i].setTextColor(Color.GRAY) ;
 }
-colButtons[i].setBackground(bg) ;
+buttons[i].setBackground(bg) ;
 }
 }
 
@@ -253,11 +543,21 @@ parent.addView(tv) ;
 return tv ;
 }
 
+private TextView addSubText(LinearLayout parent, String text)
+{
+TextView tv = new TextView(this) ;
+tv.setText(text) ;
+tv.setTextSize(12.5f) ;
+tv.setAlpha(0.75f) ;
+parent.addView(tv) ;
+return tv ;
+}
+
 private SeekBar addSeekBar(LinearLayout parent, int max)
 {
 SeekBar sb = new SeekBar(this) ;
 sb.setMax(max) ;
-sb.setPadding(0, dp(8), 0, dp(12)) ;
+sb.setPadding(0, dp(6), 0, dp(10)) ;
 parent.addView(sb) ;
 return sb ;
 }
@@ -288,13 +588,21 @@ Toast.makeText(this, "Reporte copiado", Toast.LENGTH_SHORT).show() ;
 .show() ;
 }
 
-private void updateLabels(int panelWidthDp, int widthDp, int heightDp, int sensitivityDp, int opacity)
+private void updateLabels(int topPct, int midPct, int botPct, int panelWidthDp, int widthDp, int heightDp, int sensitivityDp, int opacity, int multiTapMs)
 {
+int sum = Math.max(1, topPct + midPct + botPct) ;
+int rTop = Math.round((topPct * 100f) / sum) ;
+int rMid = Math.round((midPct * 100f) / sum) ;
+int rBot = Math.max(0, 100 - rTop - rMid) ;
+labelTopPct.setText(getString(R.string.floating_sec_top) + " (" + rTop + "%)") ;
+labelMidPct.setText(getString(R.string.floating_sec_mid) + " (" + rMid + "%)") ;
+labelBotPct.setText(getString(R.string.floating_sec_bot) + " (" + rBot + "%)") ;
 labelPanelWidth.setText(getString(R.string.floating_panel_width) + " (" + panelWidthDp + " dp)") ;
 labelWidth.setText(getString(R.string.floating_width) + " (" + widthDp + " dp)") ;
 labelHeight.setText(getString(R.string.floating_height) + " (" + heightDp + " dp)") ;
 labelSensitivity.setText(getString(R.string.floating_sensitivity) + " (" + sensitivityDp + " dp)") ;
 labelOpacity.setText(getString(R.string.floating_opacity) + " (" + opacity + "%)") ;
+labelMultiTapMs.setText("Espera para reconocer doble/triple toque: " + multiTapMs + " ms") ;
 }
 
 @Override

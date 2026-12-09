@@ -18,6 +18,12 @@
             style="@style/MainMenu_Entry"/>
 
         <TextView
+            android:id="@+id/menu_add_favorites_list"
+            android:text="@string/menu_add_favorites_list"
+            app:drawableStartCompat="@drawable/ic_menu_favorites"
+            style="@style/MainMenu_Entry"/>
+
+        <TextView
             android:id="@+id/menu_folders"
             android:text="@string/menu_folders"
             app:drawableStartCompat="@drawable/ic_menu_archive"

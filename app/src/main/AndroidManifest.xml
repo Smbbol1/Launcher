@@ -11,6 +11,8 @@
 
     <!-- Required for floating edge handle -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FLASHLIGHT"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
 
     <application
         android:allowBackup="false"
@@ -72,6 +74,24 @@
         <service
             android:name=".quickaccess.FloatingHandleService"
             android:exported="false"/>
+
+        <activity
+            android:name=".menu.ActivityAppSelector"
+            android:label="@string/menu_add_favorites_list"
+            android:parentActivityName=".ActivityMain"
+            android:theme="@style/AppTheme"/>
+
+        <service
+            android:name=".quickaccess.CleanUninstallAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_cleaner_config"/>
+        </service>
 
         <activity
             android:name=".quickaccess.PopupFavorites"

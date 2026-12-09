@@ -57,6 +57,7 @@ public class DialogMenu extends AppCompatDialog implements View.OnClickListener
 
 		// Initializations
 		dialogView.findViewById(R.id.menu_favorites).setOnClickListener(this) ;
+		dialogView.findViewById(R.id.menu_add_favorites_list).setOnClickListener(this) ;
 		dialogView.findViewById(R.id.menu_folders).setOnClickListener(this) ;
 		dialogView.findViewById(R.id.menu_hidden_apps).setOnClickListener(this) ;
 		dialogView.findViewById(R.id.menu_refresh_list).setOnClickListener(this) ;
@@ -144,6 +145,10 @@ public class DialogMenu extends AppCompatDialog implements View.OnClickListener
 				DialogChangelog dialog = new DialogChangelog(context) ;
 				dialog.show() ;
 				return ;
+			}
+			else if(selection == R.id.menu_add_favorites_list)
+			{
+				context.startActivity(new Intent().setClass(context, ActivityAppSelector.class)) ;
 			}
 			else if(selection == R.id.menu_personal_settings)
 			{

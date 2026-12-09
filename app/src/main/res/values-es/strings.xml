@@ -268,4 +268,17 @@
     <string name="error_changelog_missing_folder">No se pudo encontrar la carpeta con el registro de cambios</string>
     <string name="error_changelog_missing_file">No se pudo abrir %1$s</string>
 
+
+    <string name="menu_add_favorites_list">Añadir a favoritos</string>
+    <string name="action_open_app">Abrir</string>
+    <string name="action_app_info">Información</string>
+    <string name="action_clean_uninstall">Desinstalar</string>
+    <string name="uninstall_selected_count">Desinstalar (%1$d)</string>
+    <string name="accessibility_cleaner_desc">Automatiza borrar caché, borrar datos, forzar cierre y desinstalar apps seleccionadas</string>
+    <string name="accessibility_required_msg">Activa el servicio de accesibilidad de Discreet Launcher para desinstalar automáticamente</string>
+
+    <string name="floating_sec_top">Sección superior</string>
+    <string name="floating_sec_mid">Sección media</string>
+    <string name="floating_sec_bot">Sección inferior</string>
+    <string name="floating_pick_color">Elegir color o código HEX</string>
 </resources>

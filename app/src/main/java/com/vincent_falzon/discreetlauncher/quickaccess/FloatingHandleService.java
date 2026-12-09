@@ -9,7 +9,9 @@ import android.graphics.PixelFormat ;
 import android.graphics.drawable.Drawable ;
 import android.graphics.drawable.GradientDrawable ;
 import android.os.Build ;
+import android.os.Handler ;
 import android.os.IBinder ;
+import android.os.Looper ;
 import android.provider.Settings ;
 import android.text.TextUtils ;
 import android.util.DisplayMetrics ;
@@ -34,26 +36,33 @@ import com.vincent_falzon.discreetlauncher.Utils ;
 import com.vincent_falzon.discreetlauncher.core.Application ;
 import com.vincent_falzon.discreetlauncher.core.ApplicationsList ;
 import com.vincent_falzon.discreetlauncher.settings.ActivityPersonalSettings ;
+import com.vincent_falzon.discreetlauncher.storage.InternalFileTXT ;
 import java.util.ArrayList ;
+import java.util.Collections ;
 
 public class FloatingHandleService extends Service
 {
 private WindowManager windowManager ;
 private FrameLayout handleContainer ;
-private View lineView ;
+private LinearLayout lineContainer ;
+private View topSegView, midSegView, botSegView ;
 private WindowManager.LayoutParams handleParams ;
 
 private LinearLayout sidebarPanel ;
 private WindowManager.LayoutParams sidebarParams ;
 
 private int initialY ;
-private float initialTouchX ;
-private float initialTouchY ;
+private float initialTouchX, initialTouchY, downLocalY ;
 private boolean isDragging ;
 private int touchSlop ;
+private int swapSourceIndex = -1 ;
 
-@Override
-public IBinder onBind(Intent intent) { return null ; }
+private final Handler gestureHandler = new Handler(Looper.getMainLooper()) ;
+private int tapCounter = 0 ;
+private String pendingTapZone = "mid" ;
+private Runnable pendingTapRunnable ;
+
+@Override public IBinder onBind(Intent intent) { return null ; }
 
 @Override
 public void onCreate()
@@ -109,8 +118,16 @@ int touchWidthPx = Math.max(visualWidthPx, dpToPx(sensitivityDp)) ;
 if(handleContainer == null)
 {
 handleContainer = new FrameLayout(this) ;
-lineView = new View(this) ;
-handleContainer.addView(lineView) ;
+lineContainer = new LinearLayout(this) ;
+lineContainer.setOrientation(LinearLayout.VERTICAL) ;
+topSegView = new View(this) ;
+midSegView = new View(this) ;
+botSegView = new View(this) ;
+lineContainer.addView(topSegView) ;
+lineContainer.addView(midSegView) ;
+lineContainer.addView(botSegView) ;
+handleContainer.addView(lineContainer) ;
+
 handleParams = new WindowManager.LayoutParams(
 touchWidthPx, heightPx, getOverlayWindowType(),
 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -123,14 +140,31 @@ windowManager.addView(handleContainer, handleParams) ;
 
 FrameLayout.LayoutParams lineParams = new FrameLayout.LayoutParams(visualWidthPx, heightPx) ;
 lineParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;
-lineView.setLayoutParams(lineParams) ;
+lineContainer.setLayoutParams(lineParams) ;
+
+int topPct = Math.max(0, prefs.getInt(Constants.FLOATING_TOP_PCT, 33)) ;
+int midPct = Math.max(0, prefs.getInt(Constants.FLOATING_MID_PCT, 34)) ;
+int botPct = Math.max(0, prefs.getInt(Constants.FLOATING_BOT_PCT, 33)) ;
+int totalPct = topPct + midPct + botPct ;
+if(totalPct <= 0) { topPct = 33 ; midPct = 34 ; botPct = 33 ; totalPct = 100 ; }
+
+int topH = Math.round(heightPx * (topPct / (float)totalPct)) ;
+int midH = Math.round(heightPx * (midPct / (float)totalPct)) ;
+int botH = Math.max(0, heightPx - topH - midH) ;
+
+topSegView.setLayoutParams(new LinearLayout.LayoutParams(visualWidthPx, topH)) ;
+midSegView.setLayoutParams(new LinearLayout.LayoutParams(visualWidthPx, midH)) ;
+botSegView.setLayoutParams(new LinearLayout.LayoutParams(visualWidthPx, botH)) ;
 
 int alpha = Math.round((opacity / 100f) * 255f) ;
-GradientDrawable shape = new GradientDrawable() ;
-shape.setColor(Color.argb(alpha, 255, 255, 255)) ;
-float radius = visualWidthPx / 2f ;
-shape.setCornerRadii(new float[]{radius, radius, 0f, 0f, 0f, 0f, radius, radius}) ;
-lineView.setBackground(shape) ;
+float r = visualWidthPx / 2f ;
+int cTop = applyAlpha(prefs.getInt(Constants.FLOATING_TOP_COLOR, Color.WHITE), alpha) ;
+int cMid = applyAlpha(prefs.getInt(Constants.FLOATING_MID_COLOR, Color.rgb(45, 125, 210)), alpha) ;
+int cBot = applyAlpha(prefs.getInt(Constants.FLOATING_BOT_COLOR, Color.WHITE), alpha) ;
+
+topSegView.setBackground(makeSegDrawable(cTop, new float[]{r, r, 0f, 0f, 0f, 0f, 0f, 0f})) ;
+midSegView.setBackground(makeSegDrawable(cMid, new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f})) ;
+botSegView.setBackground(makeSegDrawable(cBot, new float[]{0f, 0f, 0f, 0f, 0f, 0f, r, r})) ;
 
 handleParams.width = touchWidthPx ;
 handleParams.height = heightPx ;
@@ -138,11 +172,95 @@ handleParams.y = clampY(savedY, heightPx) ;
 windowManager.updateViewLayout(handleContainer, handleParams) ;
 }
 
+private int applyAlpha(int color, int alpha)
+{
+return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)) ;
+}
+
+private GradientDrawable makeSegDrawable(int color, float[] radii)
+{
+GradientDrawable d = new GradientDrawable() ;
+d.setColor(color) ;
+d.setCornerRadii(radii) ;
+return d ;
+}
+
 private int clampY(int targetY, int handleHeightPx)
 {
 int screenH = getResources().getDisplayMetrics().heightPixels ;
 int maxOffset = Math.max(0, (screenH - handleHeightPx) / 2 - dpToPx(16)) ;
 return Math.max(-maxOffset, Math.min(maxOffset, targetY)) ;
+}
+
+private String detectTouchZone(float localY, int totalHeight)
+{
+if(totalHeight <= 0) return "mid" ;
+SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this) ;
+int topPct = Math.max(0, prefs.getInt(Constants.FLOATING_TOP_PCT, 33)) ;
+int midPct = Math.max(0, prefs.getInt(Constants.FLOATING_MID_PCT, 34)) ;
+int botPct = Math.max(0, prefs.getInt(Constants.FLOATING_BOT_PCT, 33)) ;
+int totalPct = topPct + midPct + botPct ;
+if(totalPct <= 0) { topPct = 33 ; midPct = 34 ; botPct = 33 ; totalPct = 100 ; }
+
+float ratio = Math.max(0f, Math.min(1f, localY / (float)totalHeight)) ;
+float topEnd = topPct / (float)totalPct ;
+float midEnd = (topPct + midPct) / (float)totalPct ;
+
+if(ratio < topEnd) return "top" ;
+if(ratio < midEnd) return "mid" ;
+return "bot" ;
+}
+
+private void dispatchZoneGesture(View view, String zone, String gestureType)
+{
+SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this) ;
+String baseKey = "fg_" + zone + "_" + gestureType ;
+String defaultAction = ("tap1".equals(gestureType) || "swipe_left".equals(gestureType)) ? "toggle_panel" : "none" ;
+String action = prefs.getString(baseKey, defaultAction) ;
+if("none".equals(action)) return ;
+
+view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) ;
+int delayMs = prefs.getInt(baseKey + "_delay", 0) ;
+String targetPkg = prefs.getString(baseKey + "_app", "") ;
+
+if(delayMs > 0) gestureHandler.postDelayed(() -> GestureActionExecutor.execute(this, action, targetPkg), delayMs) ;
+else GestureActionExecutor.execute(this, action, targetPkg) ;
+}
+
+private void handleTapInZone(final View view, final String zone)
+{
+SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this) ;
+String act2 = prefs.getString("fg_" + zone + "_tap2", "none") ;
+String act3 = prefs.getString("fg_" + zone + "_tap3", "none") ;
+int waitMs = prefs.getInt("floating_multi_tap_ms", 180) ;
+
+if("none".equals(act2) && "none".equals(act3))
+{
+tapCounter = 0 ;
+dispatchZoneGesture(view, zone, "tap1") ;
+return ;
+}
+
+if(pendingTapRunnable != null) gestureHandler.removeCallbacks(pendingTapRunnable) ;
+if(!zone.equals(pendingTapZone)) tapCounter = 0 ;
+pendingTapZone = zone ;
+tapCounter++ ;
+
+if(tapCounter >= 3 && !"none".equals(act3))
+{
+tapCounter = 0 ;
+dispatchZoneGesture(view, zone, "tap3") ;
+return ;
+}
+
+pendingTapRunnable = () -> {
+int count = tapCounter ;
+tapCounter = 0 ;
+if(count == 1) dispatchZoneGesture(view, zone, "tap1") ;
+else if(count == 2) dispatchZoneGesture(view, zone, !"none".equals(act2) ? "tap2" : "tap1") ;
+else dispatchZoneGesture(view, zone, !"none".equals(act3) ? "tap3" : (!"none".equals(act2) ? "tap2" : "tap1")) ;
+} ;
+gestureHandler.postDelayed(pendingTapRunnable, waitMs) ;
 }
 
 private void setupHandleTouchListener()
@@ -156,24 +274,41 @@ case MotionEvent.ACTION_DOWN :
 initialY = handleParams.y ;
 initialTouchX = event.getRawX() ;
 initialTouchY = event.getRawY() ;
+downLocalY = event.getY() ;
 isDragging = false ;
 return true ;
+
 case MotionEvent.ACTION_MOVE :
-float deltaY = event.getRawY() - initialTouchY ;
-if(!locked && Math.abs(deltaY) > touchSlop) isDragging = true ;
+float moveDy = event.getRawY() - initialTouchY ;
+if(!locked && Math.abs(moveDy) > touchSlop) isDragging = true ;
 if(isDragging && !locked)
 {
-handleParams.y = clampY(initialY + Math.round(deltaY), handleParams.height) ;
+handleParams.y = clampY(initialY + Math.round(moveDy), handleParams.height) ;
 windowManager.updateViewLayout(handleContainer, handleParams) ;
 }
 return true ;
+
 case MotionEvent.ACTION_UP :
-float swipeLeft = initialTouchX - event.getRawX() ;
-if(isDragging) prefs.edit().putInt(Constants.FLOATING_POS_Y, handleParams.y).apply() ;
-else if(swipeLeft > dpToPx(18) || Math.abs(event.getRawY() - initialTouchY) <= touchSlop)
+if(isDragging)
 {
-view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) ;
-toggleFavoritesSidebar() ;
+prefs.edit().putInt(Constants.FLOATING_POS_Y, handleParams.y).apply() ;
+return true ;
+}
+String zone = detectTouchZone(downLocalY, handleParams.height) ;
+float dx = event.getRawX() - initialTouchX ;
+float dy = event.getRawY() - initialTouchY ;
+int swipeThreshold = dpToPx(20) ;
+
+if(Math.abs(dx) > swipeThreshold || Math.abs(dy) > swipeThreshold)
+{
+if(Math.abs(dx) >= Math.abs(dy))
+dispatchZoneGesture(view, zone, dx < 0 ? "swipe_left" : "swipe_right") ;
+else
+dispatchZoneGesture(view, zone, dy < 0 ? "swipe_up" : "swipe_down") ;
+}
+else
+{
+handleTapInZone(view, zone) ;
 }
 return true ;
 }
@@ -181,14 +316,15 @@ return false ;
 }) ;
 }
 
-private void toggleFavoritesSidebar()
+public void toggleFavoritesSidebar()
 {
 if(sidebarPanel != null) hideFavoritesSidebar() ;
 else showFavoritesSidebar() ;
 }
 
-private void hideFavoritesSidebar()
+public void hideFavoritesSidebar()
 {
+swapSourceIndex = -1 ;
 if(windowManager != null && sidebarPanel != null)
 {
 windowManager.removeView(sidebarPanel) ;
@@ -197,7 +333,7 @@ sidebarPanel = null ;
 if(handleContainer != null) handleContainer.setVisibility(View.VISIBLE) ;
 }
 
-private void showFavoritesSidebar()
+public void showFavoritesSidebar()
 {
 if(windowManager == null) return ;
 if(sidebarPanel != null) { windowManager.removeView(sidebarPanel) ; sidebarPanel = null ; }
@@ -245,6 +381,21 @@ intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
 startActivity(intent) ;
 }) ;
 
+ImageView btnLauncherMenu = new ImageView(this) ;
+btnLauncherMenu.setImageResource(R.drawable.ic_menu_preferences) ;
+btnLauncherMenu.setColorFilter(Color.WHITE) ;
+LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dpToPx(28), dpToPx(28)) ;
+wp.setMarginStart(dpToPx(6)) ;
+btnLauncherMenu.setLayoutParams(wp) ;
+btnLauncherMenu.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4)) ;
+btnLauncherMenu.setOnClickListener(v -> {
+hideFavoritesSidebar() ;
+Intent intent = new Intent(this, ActivityMain.class) ;
+intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP) ;
+intent.putExtra("open_menu", true) ;
+startActivity(intent) ;
+}) ;
+
 TextView btnClose = new TextView(this) ;
 btnClose.setText("✕") ;
 btnClose.setTextColor(Color.argb(200, 255, 255, 255)) ;
@@ -253,22 +404,8 @@ btnClose.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
 btnClose.setOnClickListener(v -> hideFavoritesSidebar()) ;
 
 header.addView(btnSettings) ;
+header.addView(btnLauncherMenu) ;
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
-		ImageView btnLauncherMenu = new ImageView(this) ;
-		btnLauncherMenu.setImageResource(R.drawable.ic_menu_preferences) ;
-		btnLauncherMenu.setColorFilter(Color.WHITE) ;
-		LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dpToPx(28), dpToPx(28)) ;
-		wp.setMarginStart(dpToPx(6)) ;
-		btnLauncherMenu.setLayoutParams(wp) ;
-		btnLauncherMenu.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4)) ;
-		btnLauncherMenu.setOnClickListener(v -> {
-				hideFavoritesSidebar() ;
-				Intent intent = new Intent(this, ActivityMain.class) ;
-				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP) ;
-				intent.putExtra("open_menu", true) ;
-				startActivity(intent) ;
-			}) ;
-		header.addView(btnLauncherMenu, 1) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
 
@@ -294,8 +431,11 @@ grid.addView(emptyMsg) ;
 }
 else
 {
-for(Application app : favorites)
+final ArrayList<Application> favList = favorites ;
+for(int idx = 0 ; idx < favList.size() ; idx++)
 {
+final int itemIndex = idx ;
+final Application app = favList.get(idx) ;
 LinearLayout item = new LinearLayout(this) ;
 item.setOrientation(LinearLayout.VERTICAL) ;
 item.setGravity(Gravity.CENTER_HORIZONTAL) ;
@@ -326,7 +466,39 @@ label.setPadding(dpToPx(2), dpToPx(3), dpToPx(2), 0) ;
 item.addView(label) ;
 }
 
+if(itemIndex == swapSourceIndex)
+{
+GradientDrawable selBg = new GradientDrawable() ;
+selBg.setCornerRadius(dpToPx(12)) ;
+selBg.setColor(Color.argb(70, 45, 125, 210)) ;
+selBg.setStroke(dpToPx(2), Color.rgb(45, 125, 210)) ;
+item.setBackground(selBg) ;
+}
+
+item.setOnLongClickListener(v -> {
+v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) ;
+swapSourceIndex = (swapSourceIndex == itemIndex) ? -1 : itemIndex ;
+showFavoritesSidebar() ;
+return true ;
+}) ;
+
 item.setOnClickListener(v -> {
+if(swapSourceIndex >= 0 && swapSourceIndex < favList.size())
+{
+if(swapSourceIndex != itemIndex)
+{
+Collections.swap(favList, swapSourceIndex, itemIndex) ;
+InternalFileTXT file = new InternalFileTXT(Constants.FILE_FAVORITES) ;
+if(file.remove())
+{
+for(Application fav : favList) file.writeLine(fav.getComponentInfo()) ;
+}
+ActivityMain.updateFavorites(this) ;
+}
+swapSourceIndex = -1 ;
+showFavoritesSidebar() ;
+return ;
+}
 hideFavoritesSidebar() ;
 if(!app.start(v)) Utils.displayLongToast(this, getString(R.string.error_app_not_found, app.getDisplayName())) ;
 }) ;

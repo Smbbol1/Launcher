@@ -268,4 +268,17 @@
     <string name="error_changelog_missing_folder">Could not find the changelog folder</string>
     <string name="error_changelog_missing_file">Could not open %1$s</string>
 
+
+    <string name="menu_add_favorites_list">Add to favorites</string>
+    <string name="action_open_app">Open</string>
+    <string name="action_app_info">App info</string>
+    <string name="action_clean_uninstall">Clean uninstall</string>
+    <string name="uninstall_selected_count">Uninstall (%1$d)</string>
+    <string name="accessibility_cleaner_desc">Automates cache/data clearing, force stop and clean uninstall of selected apps</string>
+    <string name="accessibility_required_msg">Enable Discreet Launcher Accessibility Service to automate clean uninstall</string>
+
+    <string name="floating_sec_top">Top section</string>
+    <string name="floating_sec_mid">Middle section</string>
+    <string name="floating_sec_bot">Bottom section</string>
+    <string name="floating_pick_color">Select color or HEX code</string>
 </resources>
