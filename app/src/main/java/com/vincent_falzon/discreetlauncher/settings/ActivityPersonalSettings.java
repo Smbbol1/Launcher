@@ -5,11 +5,16 @@ import android.content.ClipboardManager ;
 import android.content.Context ;
 import android.content.Intent ;
 import android.content.SharedPreferences ;
+import android.graphics.Typeface ;
 import android.net.Uri ;
 import android.os.Build ;
 import android.os.Bundle ;
 import android.os.Environment ;
 import android.provider.Settings ;
+import android.util.TypedValue ;
+import android.view.ViewGroup ;
+import android.widget.LinearLayout ;
+import android.widget.ScrollView ;
 import android.widget.SeekBar ;
 import android.widget.TextView ;
 import android.widget.Toast ;
@@ -42,28 +47,69 @@ private TextView labelSensitivity ;
 private TextView labelOpacity ;
 
 
+private int dp(int value)
+{
+return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics())) ;
+}
+
+
 @Override
 protected void onCreate(Bundle savedInstanceState)
 {
 super.onCreate(savedInstanceState) ;
 try
 {
-setContentView(R.layout.activity_personal_settings) ;
 setTitle(R.string.floating_icon_title) ;
-
 prefs = PreferenceManager.getDefaultSharedPreferences(this) ;
 
-switchEnabled = findViewById(R.id.switch_floating_enabled) ;
-switchLocked = findViewById(R.id.switch_floating_locked) ;
-seekWidth = findViewById(R.id.seek_floating_width) ;
-seekHeight = findViewById(R.id.seek_floating_height) ;
-seekSensitivity = findViewById(R.id.seek_floating_sensitivity) ;
-seekOpacity = findViewById(R.id.seek_floating_opacity) ;
+ScrollView scroll = new ScrollView(this) ;
+scroll.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)) ;
 
-labelWidth = findViewById(R.id.label_floating_width) ;
-labelHeight = findViewById(R.id.label_floating_height) ;
-labelSensitivity = findViewById(R.id.label_floating_sensitivity) ;
-labelOpacity = findViewById(R.id.label_floating_opacity) ;
+LinearLayout root = new LinearLayout(this) ;
+root.setOrientation(LinearLayout.VERTICAL) ;
+root.setPadding(dp(16), dp(16), dp(16), dp(16)) ;
+root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
+scroll.addView(root) ;
+
+switchEnabled = new SwitchCompat(this) ;
+switchEnabled.setText(R.string.floating_enable) ;
+switchEnabled.setTextSize(16) ;
+switchEnabled.setTypeface(null, Typeface.BOLD) ;
+root.addView(switchEnabled) ;
+
+TextView helpEnabled = new TextView(this) ;
+helpEnabled.setText(R.string.floating_enable_help) ;
+helpEnabled.setTextSize(13) ;
+helpEnabled.setAlpha(0.75f) ;
+helpEnabled.setPadding(0, dp(4), 0, dp(16)) ;
+root.addView(helpEnabled) ;
+
+switchLocked = new SwitchCompat(this) ;
+switchLocked.setText(R.string.floating_lock_position) ;
+switchLocked.setTextSize(16) ;
+switchLocked.setTypeface(null, Typeface.BOLD) ;
+root.addView(switchLocked) ;
+
+TextView helpLocked = new TextView(this) ;
+helpLocked.setText(R.string.floating_lock_help) ;
+helpLocked.setTextSize(13) ;
+helpLocked.setAlpha(0.75f) ;
+helpLocked.setPadding(0, dp(4), 0, dp(20)) ;
+root.addView(helpLocked) ;
+
+labelWidth = addBoldLabel(root) ;
+seekWidth = addSeekBar(root, 18) ;
+
+labelHeight = addBoldLabel(root) ;
+seekHeight = addSeekBar(root, 260) ;
+
+labelSensitivity = addBoldLabel(root) ;
+seekSensitivity = addSeekBar(root, 64) ;
+
+labelOpacity = addBoldLabel(root) ;
+seekOpacity = addSeekBar(root, 90) ;
+
+setContentView(scroll) ;
 
 int widthDp = prefs.getInt(Constants.FLOATING_WIDTH_DP, 4) ;
 int heightDp = prefs.getInt(Constants.FLOATING_HEIGHT_DP, 110) ;
@@ -149,6 +195,27 @@ logAndShowCrash(t) ;
 }
 
 
+private TextView addBoldLabel(LinearLayout parent)
+{
+TextView tv = new TextView(this) ;
+tv.setTextSize(15) ;
+tv.setTypeface(null, Typeface.BOLD) ;
+tv.setPadding(0, dp(8), 0, dp(4)) ;
+parent.addView(tv) ;
+return tv ;
+}
+
+
+private SeekBar addSeekBar(LinearLayout parent, int max)
+{
+SeekBar sb = new SeekBar(this) ;
+sb.setMax(max) ;
+sb.setPadding(0, dp(8), 0, dp(12)) ;
+parent.addView(sb) ;
+return sb ;
+}
+
+
 private void logAndShowCrash(Throwable t)
 {
 StringWriter sw = new StringWriter() ;
@@ -167,8 +234,12 @@ catch(Exception ignored) { }
 new AlertDialog.Builder(this)
 .setTitle("Error en Ajustes personales")
 .setMessage(report)
-.setNeutralButton("Copiar", (d, w) -> { ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE) ; if(cm != null) cm.setPrimaryClip(ClipData.newPlainText("CrashReport", report)) ; Toast.makeText(this, "Reporte copiado", Toast.LENGTH_SHORT).show() ; })
-			.setPositiveButton(android.R.string.ok, null)
+.setNeutralButton("Copiar", (d, w) -> {
+ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE) ;
+if(cm != null) cm.setPrimaryClip(ClipData.newPlainText("CrashReport", report)) ;
+Toast.makeText(this, "Reporte copiado", Toast.LENGTH_SHORT).show() ;
+})
+.setPositiveButton(android.R.string.ok, null)
 .show() ;
 }
 
