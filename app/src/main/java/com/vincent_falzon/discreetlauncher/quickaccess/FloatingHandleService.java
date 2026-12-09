@@ -264,7 +264,7 @@ header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 		btnLauncherMenu.setOnClickListener(v -> {
 				hideFavoritesSidebar() ;
 				Intent intent = new Intent(this, ActivityMain.class) ;
-				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP) ;
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP) ;
 				intent.putExtra("open_menu", true) ;
 				startActivity(intent) ;
 			}) ;
