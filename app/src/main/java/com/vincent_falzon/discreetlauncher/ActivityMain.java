@@ -23,7 +23,10 @@ package com.vincent_falzon.discreetlauncher ;
  */
 
 // Imports
+import android.accessibilityservice.AccessibilityService ;
 import android.annotation.SuppressLint ;
+import android.provider.Settings ;
+import com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService ;
 import android.app.role.RoleManager ;
 import android.content.Context ;
 import android.content.Intent ;
@@ -841,35 +844,8 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 			int swipe_trigger_distance = Math.round(34 * density) ;
 			if((Math.abs(y_distance) > Math.abs(x_distance)) && (Math.abs(y_distance) > swipe_trigger_distance))
 				{
-
 					String vertical_key = (y_distance > 0) ? Constants.SWIPE_UPWARDS : Constants.SWIPE_DOWNWARDS ;
-					String vertical_action = settings.getString(vertical_key, Constants.NONE) ;
-					if(!Constants.NONE.equals(vertical_action))
-						return Utils.searchAndStartApplication(homeScreen, settings, vertical_key) ;
-
-					// Adapt the gesture direction to the interface direction
-					boolean swipe_drawer ;
-					if(reverse_interface) swipe_drawer = y_distance < 0 ;
-						else swipe_drawer = y_distance > 0 ;
-
-					// Check if the favorites panel should always be shown
-					if(settings.getBoolean(Constants.ALWAYS_SHOW_FAVORITES, false) && swipe_drawer)
-						{
-							displayDrawer(true) ;
-							return true ;
-						}
-
-					// Check if the gesture is going up (if) or down (else), based on classic interface
-					if(swipe_drawer)
-						{
-							// Display the applications drawer only if the favorites panel is closed
-							if(favorites.getVisibility() == View.VISIBLE) displayFavorites(false) ;
-								else displayDrawer(true) ;
-						}
-						else displayFavorites(true) ;
-
-					// Indicate that the event has been consumed
-					return true ;
+					return executeHomeGesture(vertical_key) ;
 				}
 
 			// Check if this is an horizontal gesture over a distance and not a single tap
@@ -880,8 +856,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 					if(x_distance > 0) swipe_direction_setting_key = Constants.SWIPE_LEFTWARDS ;
 						else swipe_direction_setting_key = Constants.SWIPE_RIGHTWARDS ;
 
-					// Try to start the related application
-					return Utils.searchAndStartApplication(homeScreen, settings, swipe_direction_setting_key) ;
+					return executeHomeGesture(swipe_direction_setting_key) ;
 				}
 
 			// Ignore other gestures
@@ -895,7 +870,33 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		@Override
 		public boolean onDoubleTap(@NonNull MotionEvent event)
 		{
-			return Utils.searchAndStartApplication(homeScreen, settings, Constants.DOUBLE_TAP) ;
+			return executeHomeGesture(Constants.DOUBLE_TAP) ;
+		}
+
+		private boolean executeHomeGesture(String settingKey)
+		{
+			String action = settings.getString(settingKey, Constants.NONE) ;
+			if(Constants.NONE.equals(action)) return false ;
+			if(Constants.ACTION_NOTIFICATIONS.equals(action))
+				{
+					if(!CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS))
+						{
+							Utils.displayLongToast(ActivityMain.this, getString(R.string.accessibility_required_msg)) ;
+							startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) ;
+						}
+					return true ;
+				}
+			if(Constants.ACTION_OPEN_DRAWER.equals(action))
+				{
+					displayDrawer(true) ;
+					return true ;
+				}
+			if(Constants.ACTION_OPEN_FAVORITES.equals(action))
+				{
+					displayFavorites(favorites.getVisibility() != View.VISIBLE) ;
+					return true ;
+				}
+			return Utils.searchAndStartApplication(homeScreen, settings, settingKey) ;
 		}
 
 

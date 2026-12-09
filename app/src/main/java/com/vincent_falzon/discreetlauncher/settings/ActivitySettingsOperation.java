@@ -70,9 +70,15 @@ public class ActivitySettingsOperation extends AppCompatActivity
 		if(clockAppsNames == null) clockAppsNames = new ArrayList<>() ;
 			else clockAppsNames.clear() ;
 
-		// Prepare the lists of applications
+		// Prepare the lists of applications and gesture actions
 		applicationsComponentInfos.add(Constants.NONE) ;
 		applicationsNames.add(getString(R.string.set_no_action)) ;
+		applicationsComponentInfos.add(Constants.ACTION_NOTIFICATIONS) ;
+		applicationsNames.add(getString(R.string.set_action_notifications)) ;
+		applicationsComponentInfos.add(Constants.ACTION_OPEN_DRAWER) ;
+		applicationsNames.add(getString(R.string.set_action_open_drawer)) ;
+		applicationsComponentInfos.add(Constants.ACTION_OPEN_FAVORITES) ;
+		applicationsNames.add(getString(R.string.set_action_open_favorites)) ;
 		clockAppsComponentInfos.add(Constants.NONE) ;
 		clockAppsNames.add(getString(R.string.set_no_clock_app)) ;
 		loadInstalledApplications() ;

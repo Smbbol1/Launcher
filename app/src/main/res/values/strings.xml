@@ -244,6 +244,9 @@
     <string name="set_swipe_upwards">Swipe upwards</string>
     <string name="set_swipe_downwards">Swipe downwards</string>
     <string name="set_no_action">No action</string>
+    <string name="set_action_notifications">Open notifications (top bar)</string>
+    <string name="set_action_open_drawer">Show all applications</string>
+    <string name="set_action_open_favorites">Show favorites</string>
 
     <!-- Error messages related to operation settings -->
     <string name="error_always_show_favorites_not_safe">Favorites unlocked to keep menu access.</string>

@@ -244,6 +244,9 @@
     <string name="set_swipe_upwards">Deslizar hacia arriba</string>
     <string name="set_swipe_downwards">Deslizar hacia abajo</string>
     <string name="set_no_action">Sin acción</string>
+    <string name="set_action_notifications">Abrir notificaciones (barra superior)</string>
+    <string name="set_action_open_drawer">Mostrar todas las aplicaciones</string>
+    <string name="set_action_open_favorites">Mostrar favoritos</string>
 
     <!-- Error messages related to operation settings -->
     <string name="error_always_show_favorites_not_safe">Favoritos desbloqueados para preservar acceso al menú.</string>
