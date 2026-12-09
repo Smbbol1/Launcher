@@ -5,24 +5,30 @@ import android.content.SharedPreferences ;
 import android.net.Uri ;
 import android.os.Build ;
 import android.os.Bundle ;
+import android.os.Environment ;
 import android.provider.Settings ;
 import android.widget.SeekBar ;
-import android.widget.Switch ;
 import android.widget.TextView ;
 import android.widget.Toast ;
+import androidx.appcompat.app.AlertDialog ;
 import androidx.appcompat.app.AppCompatActivity ;
+import androidx.appcompat.widget.SwitchCompat ;
 import androidx.preference.PreferenceManager ;
 import com.vincent_falzon.discreetlauncher.Constants ;
 import com.vincent_falzon.discreetlauncher.R ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
+import java.io.File ;
+import java.io.FileWriter ;
+import java.io.PrintWriter ;
+import java.io.StringWriter ;
 
 public class ActivityPersonalSettings extends AppCompatActivity
 {
 private static final int REQUEST_OVERLAY_PERMISSION = 4010 ;
 
 private SharedPreferences prefs ;
-private Switch switchEnabled ;
-private Switch switchLocked ;
+private SwitchCompat switchEnabled ;
+private SwitchCompat switchLocked ;
 private SeekBar seekWidth ;
 private SeekBar seekHeight ;
 private SeekBar seekSensitivity ;
@@ -37,6 +43,8 @@ private TextView labelOpacity ;
 protected void onCreate(Bundle savedInstanceState)
 {
 super.onCreate(savedInstanceState) ;
+try
+{
 setContentView(R.layout.activity_personal_settings) ;
 setTitle(R.string.floating_icon_title) ;
 
@@ -70,6 +78,8 @@ seekOpacity.setProgress(Math.max(0, opacity - 10)) ;
 updateLabels(widthDp, heightDp, sensitivityDp, opacity) ;
 
 switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+try
+{
 if(isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this))
 {
 switchEnabled.setChecked(false) ;
@@ -80,6 +90,11 @@ return ;
 }
 prefs.edit().putBoolean(Constants.FLOATING_ENABLED, isChecked).apply() ;
 FloatingHandleService.syncServiceState(this) ;
+}
+catch(Throwable t)
+{
+logAndShowCrash(t) ;
+}
 }) ;
 
 switchLocked.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -123,6 +138,34 @@ seekWidth.setOnSeekBarChangeListener(seekListener) ;
 seekHeight.setOnSeekBarChangeListener(seekListener) ;
 seekSensitivity.setOnSeekBarChangeListener(seekListener) ;
 seekOpacity.setOnSeekBarChangeListener(seekListener) ;
+}
+catch(Throwable t)
+{
+logAndShowCrash(t) ;
+}
+}
+
+
+private void logAndShowCrash(Throwable t)
+{
+StringWriter sw = new StringWriter() ;
+t.printStackTrace(new PrintWriter(sw)) ;
+String report = "CRASH EN ActivityPersonalSettings:\n" + sw.toString() ;
+try
+{
+File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) ;
+File file = new File(dir, "crash_report.txt") ;
+FileWriter fw = new FileWriter(file, false) ;
+fw.write(report) ;
+fw.close() ;
+}
+catch(Exception ignored) { }
+
+new AlertDialog.Builder(this)
+.setTitle("Error en Ajustes personales")
+.setMessage(report)
+.setPositiveButton(android.R.string.ok, null)
+.show() ;
 }
 
 
