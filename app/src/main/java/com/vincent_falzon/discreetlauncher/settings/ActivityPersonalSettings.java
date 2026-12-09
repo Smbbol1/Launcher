@@ -308,7 +308,7 @@ String[] gestureTitles = {
 
 for(int i = 0 ; i < gestureTypes.length ; i++)
 {
-final String gType = gestureTypes[i] ;
+final String gType = gestureTypes[i] ; final String gTitle = gestureTitles[i] ;
 final String baseKey = "fg_" + selectedGestureZone + "_" + gType ;
 final String defaultAct = ("tap1".equals(gType) || "swipe_left".equals(gType)) ? "toggle_panel" : "none" ;
 
@@ -333,7 +333,7 @@ refreshGestureActionButton(actionBtn, baseKey, defaultAct) ;
 
 actionBtn.setOnClickListener(v -> {
 new AlertDialog.Builder(this)
-.setTitle(gestureTitles[i])
+.setTitle(gTitle)
 .setItems(GestureActionExecutor.ACTION_LABELS_ES, (d, which) -> {
 String chosenKey = GestureActionExecutor.ACTION_KEYS[which] ;
 prefs.edit().putString(baseKey, chosenKey).apply() ;
