@@ -6,6 +6,7 @@ import android.content.Intent ;
 import android.content.SharedPreferences ;
 import android.graphics.Color ;
 import android.graphics.PixelFormat ;
+import android.net.Uri ;
 import android.graphics.drawable.Drawable ;
 import android.graphics.drawable.GradientDrawable ;
 import android.os.Build ;
@@ -409,6 +410,22 @@ header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
 
+LinearLayout actionTopBar = new LinearLayout(this) ;
+actionTopBar.setOrientation(LinearLayout.HORIZONTAL) ;
+actionTopBar.setGravity(Gravity.CENTER) ;
+actionTopBar.setPadding(dpToPx(2), dpToPx(4), dpToPx(2), dpToPx(6)) ;
+GradientDrawable actionBarBg = new GradientDrawable() ;
+actionBarBg.setColor(Color.argb(210, 38, 42, 50)) ;
+actionBarBg.setCornerRadius(dpToPx(10)) ;
+actionBarBg.setStroke(dpToPx(1), Color.argb(80, 255, 255, 255)) ;
+actionTopBar.setBackground(actionBarBg) ;
+LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
+barLp.bottomMargin = dpToPx(6) ;
+actionTopBar.setLayoutParams(barLp) ;
+actionTopBar.setVisibility(View.GONE) ;
+sidebarPanel.addView(actionTopBar) ;
+
 ScrollView scrollView = new ScrollView(this) ;
 scrollView.setVerticalScrollBarEnabled(false) ;
 GridLayout grid = new GridLayout(this) ;
@@ -432,6 +449,41 @@ grid.addView(emptyMsg) ;
 else
 {
 final ArrayList<Application> favList = favorites ;
+if(swapSourceIndex >= 0 && swapSourceIndex < favList.size())
+{
+final Application selectedApp = favList.get(swapSourceIndex) ;
+actionTopBar.setVisibility(View.VISIBLE) ;
+actionTopBar.removeAllViews() ;
+
+TextView btnInfo = createTopActionBtn("Info", Color.rgb(120, 190, 255)) ;
+btnInfo.setOnClickListener(v -> {
+hideFavoritesSidebar() ;
+selectedApp.showSettings(this) ;
+}) ;
+
+TextView btnRemove = createTopActionBtn("Retirar", Color.rgb(255, 200, 110)) ;
+btnRemove.setOnClickListener(v -> {
+InternalFileTXT file = new InternalFileTXT(Constants.FILE_FAVORITES) ;
+file.removeLine(selectedApp.getComponentInfo()) ;
+ActivityMain.updateFavorites(this) ;
+swapSourceIndex = -1 ;
+showFavoritesSidebar() ;
+}) ;
+
+TextView btnUninstall = createTopActionBtn("Desinstalar", Color.rgb(255, 115, 115)) ;
+btnUninstall.setOnClickListener(v -> {
+String pkg = selectedApp.getApk() ;
+InternalFileTXT file = new InternalFileTXT(Constants.FILE_FAVORITES) ;
+file.removeLine(selectedApp.getComponentInfo()) ;
+ActivityMain.updateFavorites(this) ;
+hideFavoritesSidebar() ;
+performCleanUninstallFromSidebar(pkg, selectedApp.getDisplayName()) ;
+}) ;
+
+actionTopBar.addView(btnInfo) ;
+actionTopBar.addView(btnRemove) ;
+actionTopBar.addView(btnUninstall) ;
+}
 for(int idx = 0 ; idx < favList.size() ; idx++)
 {
 final int itemIndex = idx ;
@@ -543,6 +595,40 @@ windowManager.removeView(handleContainer) ;
 handleContainer = null ;
 }
 super.onDestroy() ;
+}
+
+private TextView createTopActionBtn(String label, int textColor)
+{
+TextView btn = new TextView(this) ;
+btn.setText(label) ;
+btn.setTextColor(textColor) ;
+btn.setTextSize(10.5f) ;
+btn.setMaxLines(1) ;
+btn.setEllipsize(TextUtils.TruncateAt.END) ;
+btn.setGravity(Gravity.CENTER) ;
+btn.setPadding(dpToPx(3), dpToPx(4), dpToPx(3), dpToPx(4)) ;
+LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) ;
+btn.setLayoutParams(lp) ;
+return btn ;
+}
+
+private void performCleanUninstallFromSidebar(String pkg, String appName)
+{
+if(pkg == null || pkg.isEmpty() || pkg.startsWith("discreetlauncher."))
+{
+Utils.displayLongToast(this, appName + " retirado de la barra") ;
+return ;
+}
+if(CleanUninstallAccessibilityService.isServiceEnabled(this))
+{
+CleanUninstallAccessibilityService.enqueuePackages(this, Collections.singletonList(pkg)) ;
+}
+else
+{
+Intent delIntent = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)) ;
+delIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
+startActivity(delIntent) ;
+}
 }
 
 public static void syncServiceState(Context context)
