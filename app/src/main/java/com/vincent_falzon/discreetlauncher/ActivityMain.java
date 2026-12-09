@@ -206,6 +206,14 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 
 		// Load the favorites panel if it should always be shown
 		if(settings.getBoolean(Constants.ALWAYS_SHOW_FAVORITES, false)) displayFavorites(true) ;
+		if(getIntent() != null && getIntent().getBooleanExtra("open_menu", false))
+			{
+				getIntent().removeExtra("open_menu") ;
+				homeScreen.post(() -> {
+					if(dialogMenu == null) dialogMenu = new DialogMenu(this) ;
+					dialogMenu.show() ;
+				}) ;
+			}
 
 		// Hide the favorites panel and the drawer by default
 		displayFavorites(false) ;
@@ -633,17 +641,27 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	 * Called when displaying the home screen, including on app creation.
 	 */
 	@Override
+	protected void onNewIntent(Intent intent)
+	{
+		super.onNewIntent(intent) ;
+		setIntent(intent) ;
+		if(intent != null && intent.getBooleanExtra("open_menu", false))
+			{
+				intent.removeExtra("open_menu") ;
+				homeScreen.post(() -> {
+					if(dialogMenu == null) dialogMenu = new DialogMenu(this) ;
+					dialogMenu.show() ;
+				}) ;
+			}
+	}
+
+	@Override
 	public void onResume()
 	{
 		// Let the parent actions be performed
 		super.onResume() ;
 		FloatingHandleService.syncServiceState(this) ;
-		if(getIntent() != null && getIntent().getBooleanExtra("open_menu", false))
-			{
-				getIntent().removeExtra("open_menu") ;
-				if(dialogMenu == null) dialogMenu = new DialogMenu(this) ;
-				dialogMenu.show() ;
-			}
+
 
 		// Hide the favorites panel and the applications drawer
 		keepMenuAccessible() ;
