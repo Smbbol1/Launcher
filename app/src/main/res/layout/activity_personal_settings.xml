@@ -17,7 +17,8 @@
             android:text="@string/floating_enable"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:paddingVertical="8dp"/>
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"/>
 
         <TextView
             android:layout_width="match_parent"
@@ -34,7 +35,8 @@
             android:text="@string/floating_lock_position"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:paddingVertical="8dp"/>
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"/>
 
         <TextView
             android:layout_width="match_parent"
@@ -57,7 +59,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="18"
-            android:paddingVertical="12dp"/>
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"/>
 
         <TextView
             android:id="@+id/label_floating_height"
@@ -73,7 +76,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="260"
-            android:paddingVertical="12dp"/>
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"/>
 
         <TextView
             android:id="@+id/label_floating_sensitivity"
@@ -89,7 +93,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="64"
-            android:paddingVertical="12dp"/>
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"/>
 
         <TextView
             android:id="@+id/label_floating_opacity"
@@ -105,7 +110,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="90"
-            android:paddingVertical="12dp"/>
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"/>
 
     </LinearLayout>
 
