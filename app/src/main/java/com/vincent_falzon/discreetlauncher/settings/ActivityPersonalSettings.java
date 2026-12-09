@@ -1,5 +1,8 @@
 package com.vincent_falzon.discreetlauncher.settings ;
 
+import android.content.ClipData ;
+import android.content.ClipboardManager ;
+import android.content.Context ;
 import android.content.Intent ;
 import android.content.SharedPreferences ;
 import android.net.Uri ;
@@ -164,7 +167,8 @@ catch(Exception ignored) { }
 new AlertDialog.Builder(this)
 .setTitle("Error en Ajustes personales")
 .setMessage(report)
-.setPositiveButton(android.R.string.ok, null)
+.setNeutralButton("Copiar", (d, w) -> { ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE) ; if(cm != null) cm.setPrimaryClip(ClipData.newPlainText("CrashReport", report)) ; Toast.makeText(this, "Reporte copiado", Toast.LENGTH_SHORT).show() ; })
+			.setPositiveButton(android.R.string.ok, null)
 .show() ;
 }
 
