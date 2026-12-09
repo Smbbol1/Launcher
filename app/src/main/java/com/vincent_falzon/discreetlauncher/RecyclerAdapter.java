@@ -54,6 +54,7 @@ import com.vincent_falzon.discreetlauncher.menu.DialogHiddenApps ;
 import com.vincent_falzon.discreetlauncher.storage.InternalFile ;
 import com.vincent_falzon.discreetlauncher.storage.InternalFileTXT ;
 import java.util.ArrayList ;
+import java.util.HashSet ;
 
 /**
  * Fill a RecyclerView with a list of applications.
@@ -71,6 +72,9 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 	private final int padding ;
 	private final int target ;
 	private int text_color ;
+	private boolean multiSelectMode = false ;
+	private final HashSet<String> selectedComponents = new HashSet<>() ;
+	private Runnable selectionListener ;
 
 
 	/**
@@ -106,6 +110,62 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 	/**
 	 * Create an ApplicationView to add in the RecyclerView based on an XML layout.
 	 */
+	public void setSelectionListener(Runnable listener)
+	{
+		this.selectionListener = listener ;
+	}
+
+	public boolean isMultiSelectMode()
+	{
+		return multiSelectMode ;
+	}
+
+	public int getSelectedCount()
+	{
+		return selectedComponents.size() ;
+	}
+
+	@SuppressLint("NotifyDataSetChanged")
+	public void startMultiSelect(Application initialApp)
+	{
+		multiSelectMode = true ;
+		selectedComponents.clear() ;
+		if(initialApp != null) selectedComponents.add(initialApp.getComponentInfo()) ;
+		notifyDataSetChanged() ;
+		if(selectionListener != null) selectionListener.run() ;
+	}
+
+	@SuppressLint("NotifyDataSetChanged")
+	public void cancelMultiSelect()
+	{
+		multiSelectMode = false ;
+		selectedComponents.clear() ;
+		notifyDataSetChanged() ;
+		if(selectionListener != null) selectionListener.run() ;
+	}
+
+	@SuppressLint("NotifyDataSetChanged")
+	public int applySelectedToFavorites(Context context)
+	{
+		InternalFileTXT favorites = new InternalFileTXT(Constants.FILE_FAVORITES) ;
+		int added = 0 ;
+		for(Application app : applicationsList)
+			{
+				String info = app.getComponentInfo() ;
+				if(selectedComponents.contains(info) && !favorites.isLineExisting(info))
+					{
+						favorites.writeLine(info) ;
+						added++ ;
+					}
+			}
+		ActivityMain.updateFavorites(context) ;
+		multiSelectMode = false ;
+		selectedComponents.clear() ;
+		notifyDataSetChanged() ;
+		if(selectionListener != null) selectionListener.run() ;
+		return added ;
+	}
+
 	@NonNull
 	@Override
 	public ApplicationView onCreateViewHolder(ViewGroup parent, int viewType)
@@ -124,7 +184,10 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 	{
 		// Display the application icon and text
 		appView.name.setTextColor(text_color) ;
-		appView.name.setText(applicationsList.get(i).getDisplayName()) ;
+		Application itemApp = applicationsList.get(i) ;
+		boolean isChecked = multiSelectMode && selectedComponents.contains(itemApp.getComponentInfo()) ;
+		appView.name.setText(isChecked ? ("✓ " + itemApp.getDisplayName()) : itemApp.getDisplayName()) ;
+		appView.name.setAlpha(multiSelectMode ? (isChecked ? 1.0f : 0.6f) : 1.0f) ;
 		appView.name.setCompoundDrawables(null, applicationsList.get(i).getIcon(), null, null) ;
 
 		// Check the type of application
@@ -248,8 +311,18 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 		@Override
 		public void onClick(View view)
 		{
-			// Start the application
-			Application application = applicationsList.get(getBindingAdapterPosition()) ;
+			int pos = getBindingAdapterPosition() ;
+			if(pos < 0 || pos >= applicationsList.size()) return ;
+			Application application = applicationsList.get(pos) ;
+			if(multiSelectMode)
+				{
+					String info = application.getComponentInfo() ;
+					if(selectedComponents.contains(info)) selectedComponents.remove(info) ;
+					else selectedComponents.add(info) ;
+					notifyItemChanged(pos) ;
+					if(selectionListener != null) selectionListener.run() ;
+					return ;
+				}
 			if(!application.start(view))
 				{
 					final Context context = view.getContext() ;
@@ -427,6 +500,10 @@ public class RecyclerAdapter extends RecyclerView.Adapter<RecyclerAdapter.Applic
 									break ;
 							}
 						}) ;
+				}
+			if(target == Constants.DRAWER)
+				{
+					dialog.setNeutralButton(R.string.long_click_multi_select, (d, w) -> startMultiSelect(application)) ;
 				}
 			dialog.show() ;
 

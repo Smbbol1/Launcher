@@ -45,6 +45,8 @@
     <string name="long_click_view_store">Ver página en la tienda</string>
     <string name="long_click_rename">Renombrar</string>
     <string name="long_click_add_favorites">Añadir a favoritos</string>
+    <string name="long_click_multi_select">Selección múltiple (favoritos)</string>
+    <string name="multi_select_count">%1$d seleccionadas</string>
     <string name="long_click_remove_favorites">Remover de favoritos</string>
     <string name="long_click_add_folder">Añadir a carpeta</string>
     <string name="long_click_remove_folder">Remover de la carpeta \"%1$s\"</string>

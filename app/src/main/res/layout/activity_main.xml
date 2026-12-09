@@ -122,4 +122,48 @@
         android:visibility="gone"
         android:background="@color/for_overlay"/>
 
+    <LinearLayout
+        android:id="@+id/multi_select_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp"
+        android:background="#E6181A1F"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/multi_select_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/multi_select_cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/button_cancel"
+            android:textColor="#CCCCCC"
+            android:textSize="14sp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"/>
+
+        <TextView
+            android:id="@+id/multi_select_apply"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/long_click_add_favorites"
+            android:textColor="#FFFFFF"
+            android:background="#2D7DD2"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="8dp"/>
+
+    </LinearLayout>
+
 </LinearLayout>
