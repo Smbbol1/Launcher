@@ -254,6 +254,21 @@ btnClose.setOnClickListener(v -> hideFavoritesSidebar()) ;
 
 header.addView(btnSettings) ;
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
+		ImageView btnLauncherMenu = new ImageView(this) ;
+		btnLauncherMenu.setImageResource(R.drawable.ic_menu_preferences) ;
+		btnLauncherMenu.setColorFilter(Color.WHITE) ;
+		LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dpToPx(28), dpToPx(28)) ;
+		wp.setMarginStart(dpToPx(6)) ;
+		btnLauncherMenu.setLayoutParams(wp) ;
+		btnLauncherMenu.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4)) ;
+		btnLauncherMenu.setOnClickListener(v -> {
+				hideFavoritesSidebar() ;
+				Intent intent = new Intent(this, ActivityMain.class) ;
+				intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP) ;
+				intent.putExtra("open_menu", true) ;
+				startActivity(intent) ;
+			}) ;
+		header.addView(btnLauncherMenu, 1) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
 

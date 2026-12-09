@@ -638,6 +638,12 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		// Let the parent actions be performed
 		super.onResume() ;
 		FloatingHandleService.syncServiceState(this) ;
+		if(getIntent() != null && getIntent().getBooleanExtra("open_menu", false))
+			{
+				getIntent().removeExtra("open_menu") ;
+				if(dialogMenu == null) dialogMenu = new DialogMenu(this) ;
+				dialogMenu.show() ;
+			}
 
 		// Hide the favorites panel and the applications drawer
 		keepMenuAccessible() ;
