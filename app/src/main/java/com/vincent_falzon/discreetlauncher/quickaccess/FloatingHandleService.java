@@ -377,7 +377,7 @@ btnSettings.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
 btnSettings.setOnClickListener(v -> {
 hideFavoritesSidebar() ;
 Intent intent = new Intent(this, ActivityPersonalSettings.class) ;
-intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
+intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP) ;
 startActivity(intent) ;
 }) ;
 

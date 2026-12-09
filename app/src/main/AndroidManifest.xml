@@ -68,7 +68,9 @@
         <activity
             android:name=".settings.ActivityPersonalSettings"
             android:label="@string/floating_icon_title"
-            android:parentActivityName=".ActivityMain"
+            android:taskAffinity="com.vincent_falzon.discreetlauncher.personal_settings"
+            android:launchMode="singleTask"
+            android:exported="false"
             android:theme="@style/AppTheme"/>
 
         <service
