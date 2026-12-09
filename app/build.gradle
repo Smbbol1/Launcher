@@ -32,11 +32,14 @@ android
         fixedSign
         {
             def ksFile = file("keystore.jks")
-            if (ksFile.exists() && System.getenv("STORE_PASSWORD") != null) {
+            def sp = System.getenv("STORE_PASSWORD")
+            def ka = System.getenv("KEY_ALIAS")
+            def kp = System.getenv("KEY_PASSWORD")
+            if (ksFile.exists() && ksFile.length() > 0 && sp != null && !sp.isEmpty() && ka != null && !ka.isEmpty() && kp != null && !kp.isEmpty()) {
                 storeFile ksFile
-                storePassword System.getenv("STORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
+                storePassword sp
+                keyAlias ka
+                keyPassword kp
             }
         }
     }
@@ -45,7 +48,11 @@ android
     {
         debug
         {
-            if (file("keystore.jks").exists() && System.getenv("STORE_PASSWORD") != null) {
+            def ksFile = file("keystore.jks")
+            def sp = System.getenv("STORE_PASSWORD")
+            def ka = System.getenv("KEY_ALIAS")
+            def kp = System.getenv("KEY_PASSWORD")
+            if (ksFile.exists() && ksFile.length() > 0 && sp != null && !sp.isEmpty() && ka != null && !ka.isEmpty() && kp != null && !kp.isEmpty()) {
                 signingConfig signingConfigs.fixedSign
             }
             // Allow usage of the version name in XML

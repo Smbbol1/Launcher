@@ -16,8 +16,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - name: Decode Keystore
-        if: ${{ secrets.SIGNING_KEY != '' }}
-        run: echo "${{ secrets.SIGNING_KEY }}" | base64 -d > app/keystore.jks
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEY" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$SIGNING_KEY" | tr -d '\r\n ' | base64 -d > app/keystore.jks
+          fi
       - name: Build with Gradle
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
