@@ -28,13 +28,13 @@ if(instance == null) return false ;
 return instance.performGlobalAction(actionId) ;
 }
 
-public static android.graphics.Rect getSplitTargetBounds(String targetPkg)
+public static boolean focusIfAlreadyInSplitScreen(String targetPkg)
 {
-if(instance == null || targetPkg == null) return null ;
+if(instance == null || targetPkg == null) return false ;
 try
 {
 java.util.List<android.view.accessibility.AccessibilityWindowInfo> wins = instance.getWindows() ;
-if(wins == null) return null ;
+if(wins == null) return false ;
 boolean hasDivider = false ;
 java.util.ArrayList<android.view.accessibility.AccessibilityWindowInfo> appWins = new java.util.ArrayList<>() ;
 for(android.view.accessibility.AccessibilityWindowInfo w : wins)
@@ -43,22 +43,41 @@ if(w == null) continue ;
 if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER) hasDivider = true ;
 else if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) appWins.add(w) ;
 }
-if(!hasDivider && appWins.size() < 2) return null ;
-android.graphics.Rect activeBounds = null ;
+if(!hasDivider && appWins.size() < 2) return false ;
 for(android.view.accessibility.AccessibilityWindowInfo w : appWins)
 {
 android.view.accessibility.AccessibilityNodeInfo root = w.getRoot() ;
 CharSequence pkg = (root != null) ? root.getPackageName() : null ;
-android.graphics.Rect r = new android.graphics.Rect() ;
-w.getBoundsInScreen(r) ;
-if(pkg != null && targetPkg.equals(pkg.toString())) return r ;
-if(w.isFocused() || w.isActive()) activeBounds = r ;
+if(pkg != null && targetPkg.equals(pkg.toString()))
+{
+if(root != null) root.performAction(AccessibilityNodeInfo.ACTION_FOCUS) ;
+return true ;
 }
-if(activeBounds != null) return activeBounds ;
-if(!appWins.isEmpty()) { android.graphics.Rect r = new android.graphics.Rect() ; appWins.get(0).getBoundsInScreen(r) ; return r ; }
+}
 }
 catch(Throwable ignored) { }
-return null ;
+return false ;
+}
+
+public static boolean isInSplitScreenMode()
+{
+if(instance == null) return false ;
+try
+{
+java.util.List<android.view.accessibility.AccessibilityWindowInfo> wins = instance.getWindows() ;
+if(wins == null) return false ;
+int appCount = 0 ;
+boolean hasDivider = false ;
+for(android.view.accessibility.AccessibilityWindowInfo w : wins)
+{
+if(w == null) continue ;
+if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER) hasDivider = true ;
+else if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) appCount++ ;
+}
+return hasDivider || appCount >= 2 ;
+}
+catch(Throwable ignored) { }
+return false ;
 }
 
 public static boolean isServiceEnabled(Context context)
