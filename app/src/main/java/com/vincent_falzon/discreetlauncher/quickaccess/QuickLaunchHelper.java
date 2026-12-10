@@ -352,12 +352,25 @@ public class QuickLaunchHelper
 						cell.setBackground(selBg) ;
 					}
 
-				ImageView iv = new ImageView(context) ;
-				iv.setLayoutParams(new LinearLayout.LayoutParams(iconSizePx, iconSizePx)) ;
-				iv.setScaleType(ImageView.ScaleType.FIT_CENTER) ;
-				Drawable icon = app.getIcon() ;
-				if(icon != null) iv.setImageDrawable(icon) ;
-				cell.addView(iv) ;
+				android.widget.FrameLayout iconBox = new android.widget.FrameLayout(context) ;
+iconBox.setLayoutParams(new LinearLayout.LayoutParams(iconSizePx, iconSizePx)) ;
+ImageView iv = new ImageView(context) ;
+iv.setLayoutParams(new android.widget.FrameLayout.LayoutParams(iconSizePx, iconSizePx)) ;
+iv.setScaleType(ImageView.ScaleType.FIT_CENTER) ;
+Drawable icon = app.getIcon() ;
+if(icon != null) iv.setImageDrawable(icon) ;
+iconBox.addView(iv) ;
+int bc = AppNotificationBadgeService.getBadgeCount(app.getApk()) ;
+if(bc > 0) {
+TextView bg = new TextView(context) ; bg.setText(bc > 99 ? "99+" : String.valueOf(bc)) ;
+bg.setTextColor(Color.WHITE) ; bg.setTextSize(10f) ; bg.setTypeface(null, Typeface.BOLD) ; bg.setGravity(Gravity.CENTER) ;
+bg.setMinWidth(dp(context, 17)) ; bg.setPadding(dp(context, 4), dp(context, 1), dp(context, 4), dp(context, 1)) ;
+GradientDrawable gd = new GradientDrawable() ; gd.setColor(Color.rgb(229, 57, 53)) ; gd.setCornerRadius(dp(context, 10)) ; gd.setStroke(dp(context, 1), Color.WHITE) ;
+bg.setBackground(gd) ;
+android.widget.FrameLayout.LayoutParams lp2 = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+lp2.gravity = Gravity.TOP | Gravity.END ; bg.setLayoutParams(lp2) ; iconBox.addView(bg) ;
+}
+cell.addView(iconBox) ;
 
 				cell.setOnClickListener(v -> {
 					if(selectedSwapIndex >= 0)

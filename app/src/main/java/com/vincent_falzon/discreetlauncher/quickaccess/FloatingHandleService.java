@@ -361,7 +361,7 @@ sidebarPanel.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), dpToPx(10)) ;
 GradientDrawable bg = new GradientDrawable() ;
 bg.setColor(Color.argb(232, 24, 26, 31)) ;
 float r = dpToPx(18) ;
-bg.setCornerRadii(new float[]{r, r, 0f, 0f, 0f, 0f, r, r}) ;
+bg.setCornerRadius(0f) ;
 bg.setStroke(dpToPx(1), Color.argb(55, 255, 255, 255)) ;
 sidebarPanel.setBackground(bg) ;
 
@@ -431,7 +431,8 @@ scrollView.setVerticalScrollBarEnabled(false) ;
 GridLayout grid = new GridLayout(this) ;
 grid.setColumnCount(columns) ;
 
-int innerWidthPx = panelWidthPx - dpToPx(12) ;
+int screenW = getResources().getDisplayMetrics().widthPixels ;
+int innerWidthPx = screenW - dpToPx(16) ;
 int cellWidthPx = Math.max(dpToPx(44), innerWidthPx / columns) ;
 int iconSizePx = Math.max(dpToPx(28), Math.min(dpToPx(52), Math.round(cellWidthPx * 0.62f))) ;
 boolean showLabels = cellWidthPx >= dpToPx(56) ;
@@ -480,8 +481,17 @@ hideFavoritesSidebar() ;
 performCleanUninstallFromSidebar(pkg, selectedApp.getDisplayName()) ;
 }) ;
 
+TextView btnQuickLaunch = createTopActionBtn("Inicio rápido", Color.rgb(130, 235, 165)) ;
+btnQuickLaunch.setOnClickListener(v -> {
+String comp = selectedApp.getComponentInfo() ;
+java.util.List<String> ql = QuickLaunchHelper.getSavedComponents(prefs) ;
+if(!ql.contains(comp)) { ql.add(comp) ; QuickLaunchHelper.saveComponents(prefs, ql) ; Utils.displayLongToast(this, selectedApp.getDisplayName() + " añadido a Inicio rápido") ; }
+else Utils.displayLongToast(this, selectedApp.getDisplayName() + " ya está en Inicio rápido") ;
+swapSourceIndex = -1 ; showFavoritesSidebar() ;
+}) ;
 actionTopBar.addView(btnInfo) ;
 actionTopBar.addView(btnRemove) ;
+actionTopBar.addView(btnQuickLaunch) ;
 actionTopBar.addView(btnUninstall) ;
 }
 for(int idx = 0 ; idx < favList.size() ; idx++)
@@ -566,7 +576,7 @@ int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN ;
 
 sidebarParams = new WindowManager.LayoutParams(
-panelWidthPx, WindowManager.LayoutParams.WRAP_CONTENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
+WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
 sidebarParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;
 
 sidebarPanel.setOnTouchListener((v, event) -> {
@@ -602,11 +612,11 @@ private TextView createTopActionBtn(String label, int textColor)
 TextView btn = new TextView(this) ;
 btn.setText(label) ;
 btn.setTextColor(textColor) ;
-btn.setTextSize(10.5f) ;
+btn.setTextSize(9.5f) ;
 btn.setMaxLines(1) ;
 btn.setEllipsize(TextUtils.TruncateAt.END) ;
 btn.setGravity(Gravity.CENTER) ;
-btn.setPadding(dpToPx(3), dpToPx(4), dpToPx(3), dpToPx(4)) ;
+btn.setPadding(dpToPx(2), dpToPx(4), dpToPx(2), dpToPx(4)) ;
 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) ;
 btn.setLayoutParams(lp) ;
 return btn ;
