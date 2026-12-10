@@ -101,84 +101,98 @@ public class SplitScreenHelper {
         if(wm == null) return ;
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx) ;
         ApplicationsList list = ActivityMain.getApplicationsList() ;
-        if(list == null) {
-            list = new ApplicationsList() ;
-            list.update(ctx) ;
-        }
+        if(list == null) { list = new ApplicationsList() ; list.update(ctx) ; }
         final ArrayList<Application> apps = new ArrayList<>() ;
         for(Application a : list.getApplications(true)) {
-            if(!(a instanceof Folder) && !(a instanceof Search) && !(a instanceof Shortcut)) {
-                apps.add(a) ;
-            }
+            if(!(a instanceof Folder) && !(a instanceof Search) && !(a instanceof Shortcut)) apps.add(a) ;
         }
         final int[] step = {1} ;
         final String[] selPkg = {prefs.getString(PREF_SPLIT_PKG1, ""), prefs.getString(PREF_SPLIT_PKG2, "")} ;
         final String[] selName = {prefs.getString(PREF_SPLIT_NAME1, ""), prefs.getString(PREF_SPLIT_NAME2, "")} ;
+        float d = ctx.getResources().getDisplayMetrics().density ;
+        int p12 = Math.round(12 * d), p6 = Math.round(6 * d), iconSz = Math.round(26 * d) ;
 
         final LinearLayout card = new LinearLayout(ctx) ;
         card.setOrientation(LinearLayout.VERTICAL) ;
-        int p16 = Math.round(16 * ctx.getResources().getDisplayMetrics().density) ;
-        card.setPadding(p16, p16, p16, p16) ;
+        card.setPadding(p12, p12, p12, p12) ;
         GradientDrawable bg = new GradientDrawable() ;
-        bg.setColor(Color.rgb(28, 32, 40)) ;
-        bg.setCornerRadius(p16) ;
+        bg.setColor(Color.argb(242, 22, 25, 32)) ;
+        bg.setCornerRadius(24 * d) ;
+        bg.setStroke(Math.max(1, Math.round(d)), Color.argb(70, 255, 255, 255)) ;
         card.setBackground(bg) ;
 
         final TextView title = new TextView(ctx) ;
         title.setText("Elige App 1 (Superior)") ;
         title.setTextColor(Color.WHITE) ;
-        title.setTextSize(15f) ;
+        title.setTextSize(14f) ;
+        title.setGravity(Gravity.CENTER) ;
+        title.setPadding(0, 0, 0, p6) ;
         card.addView(title) ;
 
         ScrollView sv = new ScrollView(ctx) ;
-        sv.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, p16 * 18)) ;
+        sv.setVerticalScrollBarEnabled(false) ;
+        sv.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.round(200 * d))) ;
         LinearLayout box = new LinearLayout(ctx) ;
         box.setOrientation(LinearLayout.VERTICAL) ;
         sv.addView(box) ;
 
         for(final Application a : apps) {
+            LinearLayout row = new LinearLayout(ctx) ;
+            row.setOrientation(LinearLayout.HORIZONTAL) ;
+            row.setGravity(Gravity.CENTER_VERTICAL) ;
+            row.setPadding(p6, p6, p6, p6) ;
+            ImageView iv = new ImageView(ctx) ;
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconSz, iconSz) ;
+            ilp.setMarginEnd(Math.round(10 * d)) ;
+            iv.setLayoutParams(ilp) ;
+            Drawable ic = a.getIcon() ;
+            if(ic != null) iv.setImageDrawable(ic) ;
+            row.addView(iv) ;
+
             TextView r = new TextView(ctx) ;
             r.setText(a.getDisplayName()) ;
             r.setTextColor(Color.WHITE) ;
-            r.setTextSize(14f) ;
-            r.setPadding(p16 / 2, p16 / 2, p16 / 2, p16 / 2) ;
-            r.setOnClickListener(v -> {
+            r.setTextSize(13.5f) ;
+            r.setMaxLines(1) ;
+            row.addView(r) ;
+
+            row.setOnClickListener(v -> {
                 if(step[0] == 1) {
-                    selPkg[0] = a.getApk() ;
-                    selName[0] = a.getDisplayName() ;
-                    step[0] = 2 ;
-                    title.setText("App 2 (Inferior):") ;
+                    selPkg[0] = a.getApk() ; selName[0] = a.getDisplayName() ; step[0] = 2 ;
+                    title.setText("Elige App 2 (Inferior)") ;
                 } else {
-                    selPkg[1] = a.getApk() ;
-                    selName[1] = a.getDisplayName() ;
+                    selPkg[1] = a.getApk() ; selName[1] = a.getDisplayName() ;
                     prefs.edit()
-                        .putString(PREF_SPLIT_PKG1, selPkg[0])
-                        .putString(PREF_SPLIT_NAME1, selName[0])
-                        .putString(PREF_SPLIT_PKG2, selPkg[1])
-                        .putString(PREF_SPLIT_NAME2, selName[1])
-                        .apply() ;
+                        .putString(PREF_SPLIT_PKG1, selPkg[0]).putString(PREF_SPLIT_NAME1, selName[0])
+                        .putString(PREF_SPLIT_PKG2, selPkg[1]).putString(PREF_SPLIT_NAME2, selName[1]).apply() ;
                     try { wm.removeView(card) ; } catch(Throwable t) {}
                     if(onSaved != null) onSaved.run() ;
                 }
             }) ;
-            box.addView(r) ;
+            box.addView(row) ;
         }
 
         TextView x = new TextView(ctx) ;
         x.setText("Cerrar") ;
-        x.setTextColor(Color.RED) ;
-        x.setPadding(0, p16 / 2, 0, 0) ;
-        x.setOnClickListener(v -> {
-            try { wm.removeView(card) ; } catch(Throwable t) {}
-        }) ;
+        x.setTextColor(Color.rgb(255, 120, 120)) ;
+        x.setTextSize(13f) ;
+        x.setGravity(Gravity.CENTER) ;
+        x.setPadding(p12, p6, p12, p6) ;
+        GradientDrawable xBg = new GradientDrawable() ;
+        xBg.setColor(Color.argb(60, 255, 80, 80)) ;
+        xBg.setCornerRadius(16 * d) ;
+        x.setBackground(xBg) ;
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
+        xlp.gravity = Gravity.CENTER ;
+        xlp.topMargin = p6 ;
+        x.setLayoutParams(xlp) ;
+        x.setOnClickListener(v -> { try { wm.removeView(card) ; } catch(Throwable t) {} }) ;
 
         card.addView(sv) ;
         card.addView(x) ;
         wm.addView(card, new WindowManager.LayoutParams(
-            p16 * 18,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            Math.round(220 * d), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT)) ;
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)) ;
     }
 }
