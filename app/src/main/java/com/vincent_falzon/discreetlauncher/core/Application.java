@@ -161,7 +161,7 @@ public class Application
 			activityIntent.addCategory(Intent.CATEGORY_LAUNCHER) ;
 			activityIntent.setClassName(apk, name) ;
 			activityIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
-"			if(com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.focusIfAlreadyInSplitScreen(apk)) return true ;
+			if(com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.focusIfAlreadyInSplitScreen(apk)) return true ;
 			int extraFlags = Intent.FLAG_ACTIVITY_NEW_TASK ;
 			if(com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.isInSplitScreenMode() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) extraFlags |= Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT ;
 			activityIntent.setFlags(extraFlags) ;
