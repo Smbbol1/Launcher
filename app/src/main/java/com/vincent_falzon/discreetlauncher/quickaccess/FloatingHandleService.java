@@ -361,7 +361,7 @@ sidebarPanel.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), dpToPx(10)) ;
 GradientDrawable bg = new GradientDrawable() ;
 bg.setColor(Color.argb(232, 24, 26, 31)) ;
 float r = dpToPx(18) ;
-bg.setCornerRadius(0f) ;
+bg.setCornerRadii(new float[]{r, r, 0f, 0f, 0f, 0f, r, r}) ;
 bg.setStroke(dpToPx(1), Color.argb(55, 255, 255, 255)) ;
 sidebarPanel.setBackground(bg) ;
 
@@ -444,8 +444,7 @@ scrollView.setVerticalScrollBarEnabled(false) ;
 GridLayout grid = new GridLayout(this) ;
 grid.setColumnCount(columns) ;
 
-int screenW = getResources().getDisplayMetrics().widthPixels ;
-int innerWidthPx = screenW - dpToPx(16) ;
+int innerWidthPx = panelWidthPx - dpToPx(12) ;
 int cellWidthPx = Math.max(dpToPx(44), innerWidthPx / columns) ;
 int iconSizePx = Math.max(dpToPx(28), Math.min(dpToPx(52), Math.round(cellWidthPx * 0.62f))) ;
 boolean showLabels = cellWidthPx >= dpToPx(56) ;
@@ -589,7 +588,7 @@ int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN ;
 
 sidebarParams = new WindowManager.LayoutParams(
-WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
+panelWidthPx, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
 sidebarParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;
 
 sidebarPanel.setOnTouchListener((v, event) -> {
