@@ -491,7 +491,7 @@ grid.setColumnCount(columns) ;
 
  int iconSizeDp = Math.max(24, Math.min(68, prefs.getInt(Constants.FLOATING_ICON_SIZE_DP, 40))) ;
 int iconSizePx = dpToPx(iconSizeDp) ;
-int innerWidthPx = panelWidthPx - drToPx(12) ;
+int innerWidthPx = panelWidthPx - dpToPx(12) ;
 int cellWidthPx = Math.max(iconSizePx + dpToPx(8), innerWidthPx / columns) ;
 float labelTextSp = Math.max(8.5f, Math.min(13.5f, iconSizeDp * 0.263f)) ;
 boolean showLabels = cellWidthPx >= dpToPx(44) ;
@@ -553,7 +553,36 @@ actionTopBar.addView(btnRemove) ;
 actionTopBar.addView(btnQuickLaunch) ;
 actionTopBar.addView(btnUninstall) ;
 }
+
+LinearLayout splitItem = new LinearLayout(this) ;
+splitItem.setOrientation(LinearLayout.VERTICAL) ;
+splitItem.setGravity(Gravity.CENTER_HORIZONTAL) ;
+splitItem.setPadding(dpToPx(2), dpToPx(6), dpToPx(2), dpToPx(6)) ;
+GridLayout.LayoutParams splitLP = new GridLayout.LayoutParams() ;
+splitLP.width = cellWidthPx ;
+splitItem.setLayoutParams(splitLP); 
+ImageView splitIcon = new ImageView(this) ;
+splitIcon.setLayoutParams(new LinearLayout.LayoutParams(iconSizePx, iconSizePx)) ;
+splitIcon.setImageDrawable(SplitScreenHelper.buildSplitIcon(this, prefs, iconSizePx)) ;
+splitItem.addView(splitIcon) ;
+if(showLabels)
+{
+TextView splitLabel = new TextView(this) ;
+splitLabel.setText(SplitScreenHelper.getDisplayLabel(prefs)) ;
+splitLabel.setTextColor(Color.WHITE) ;
+splitLabel.setTextSize(labelTextSp) ;
+splitLabel.setMaxLines(1) ;
+splitLabel.setEllipsize(TextUtils.TruncateAt.END) ;
+splitLabel.setGravity(Gravity.CENTER) ;
+splitLabel.setPadding(dpToPx(2), dpToPx(3), dpToPx(2), 0) ;
+splitItem.addView(splitLabel) ;
+}
+splitItem.setOnClickListener(v -> { hideFavoritesSidebar() ; SplitScreenHelper.launchSplitPairCore(this) ; }) ;
+splitItem.setOnLongClickListener(v -> { splitItem.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) ; hideFavoritesSidebar() ; SplitScreenHelper.showOverlayConfigDialog(this, null) ; return true ;
+}) ;
+grid.addView(splitItem) ;
 for(int idx = 0 ; idx < favList.size() ; idx++)
+
 {
 final int itemIndex = idx ;
 final Application app = favList.get(idx) ;
