@@ -238,6 +238,23 @@ prefs.edit().putInt(Constants.QUICK_LAUNCH_COLS, c).apply() ;
 @Override public void onStopTrackingTouch(SeekBar sb) { }
 }) ;
 
+int savedQlSpace = Math.max(0, Math.min(24, prefs.getInt(Constants.QUICK_LAUNCH_SPACING, 4))) ;
+final TextView labelQlSpace = addBoldLabel(root) ;
+labelQlSpace.setText("Separación entre íconos (" + savedQlSpace + " dp)") ;
+SeekBar seekQlSpace = addSeekBar(root, 24) ;
+seekQlSpace.setProgress(savedQlSpace) ;
+seekQlSpace.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+{
+@Override
+public void onProgressChanged(SeekBar sb, int progress, boolean fromUser)
+{
+labelQlSpace.setText("Separación entre íconos (" + progress + " dp)") ;
+prefs.edit().putInt(Constants.QUICK_LAUNCH_SPACING, progress).apply() ;
+}
+@Override public void onStartTrackingTouch(SeekBar sb) { }
+@Override public void onStopTrackingTouch(SeekBar sb) { }
+}) ;
+
 // Gesture Actions Section
 TextView gestureHeader = new TextView(this) ;
 gestureHeader.setText("Acciones de los gestos") ;

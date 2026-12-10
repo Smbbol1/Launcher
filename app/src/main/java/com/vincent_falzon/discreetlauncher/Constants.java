@@ -94,6 +94,7 @@ public interface Constants
 	String QUICK_LAUNCH_ROWS = "quick_launch_rows" ;
 	String QUICK_LAUNCH_COLS = "quick_launch_cols" ;
 	String QUICK_LAUNCH_ICON_SIZE = "quick_launch_icon_size" ;
+	String QUICK_LAUNCH_SPACING = "quick_launch_spacing" ;
 
 	// Constants related to personal floating edge handle
 	String FLOATING_ENABLED = "floating_enabled" ;

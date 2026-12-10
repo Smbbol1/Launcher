@@ -180,6 +180,21 @@ public class ActivityExportImport extends AppCompatActivity implements View.OnCl
 		exportedData.add(exportStringSetting(Constants.DOUBLE_TAP)) ;
 		exportedData.add(exportStringSetting(Constants.SWIPE_LEFTWARDS)) ;
 		exportedData.add(exportStringSetting(Constants.SWIPE_RIGHTWARDS)) ;
+		exportedData.add(exportStringSetting(Constants.SWIPE_UPWARDS)) ;
+		exportedData.add(exportStringSetting(Constants.SWIPE_DOWNWARDS)) ;
+		exportedData.add(Constants.QUICK_LAUNCH_APPS + ": " + settings.getString(Constants.QUICK_LAUNCH_APPS, "")) ;
+		exportedData.add(Constants.QUICK_LAUNCH_ROWS + ": " + settings.getInt(Constants.QUICK_LAUNCH_ROWS, 2)) ;
+		exportedData.add(Constants.QUICK_LAUNCH_COLS + ": " + settings.getInt(Constants.QUICK_LAUNCH_COLS, 4)) ;
+		exportedData.add(Constants.QUICK_LAUNCH_ICON_SIZE + ": " + settings.getInt(Constants.QUICK_LAUNCH_ICON_SIZE, 48)) ;
+		exportedData.add(Constants.QUICK_LAUNCH_SPACING + ": " + settings.getInt(Constants.QUICK_LAUNCH_SPACING, 4)) ;
+		exportedData.add(exportBooleanSetting(Constants.FLOATING_ENABLED, false)) ;
+		exportedData.add(exportBooleanSetting(Constants.FLOATING_LOCKED, false)) ;
+		exportedData.add(Constants.FLOATING_COLUMNS + ": " + settings.getInt(Constants.FLOATING_COLUMNS, 2)) ;
+		exportedData.add(Constants.FLOATING_PANEL_WIDTH_DP + ": " + settings.getInt(Constants.FLOATING_PANEL_WIDTH_DP, 168)) ;
+		exportedData.add(Constants.FLOATING_WIDTH_DP + ": " + settings.getInt(Constants.FLOATING_WIDTH_DP, 4)) ;
+		exportedData.add(Constants.FLOATING_HEIGHT_DP + ": " + settings.getInt(Constants.FLOATING_HEIGHT_DP, 110)) ;
+		exportedData.add(Constants.FLOATING_SENSITIVITY_DP + ": " + settings.getInt(Constants.FLOATING_SENSITIVITY_DP, 24)) ;
+		exportedData.add(Constants.FLOATING_OPACITY + ": " + settings.getInt(Constants.FLOATING_OPACITY, 80)) ;
 		exportedData.add("#") ;
 
 		// Save all custom icons
@@ -383,5 +398,11 @@ public class ActivityExportImport extends AppCompatActivity implements View.OnCl
 				editor.putString(Constants.ICON_SIZE_DP, Integer.toString(icon_size)) ;
 				break ;
 		}
+	}
+
+	private int parseIntSafe(String raw, int fallback)
+	{
+		try { return Integer.parseInt(raw.trim()) ; }
+		catch(Exception ignored) { return fallback ; }
 	}
 }

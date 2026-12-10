@@ -9,13 +9,17 @@ import android.graphics.Typeface ;
 import android.graphics.drawable.Drawable ;
 import android.graphics.drawable.GradientDrawable ;
 import android.net.Uri ;
+import android.text.Editable ;
 import android.text.TextUtils ;
+import android.text.TextWatcher ;
+import android.util.DisplayMetrics ;
 import android.util.TypedValue ;
 import android.view.Gravity ;
 import android.view.HapticFeedbackConstants ;
 import android.view.View ;
 import android.view.ViewGroup ;
 import android.widget.CheckBox ;
+import android.widget.EditText ;
 import android.widget.GridLayout ;
 import android.widget.ImageView ;
 import android.widget.LinearLayout ;
@@ -35,6 +39,7 @@ import java.util.Collections ;
 import java.util.HashMap ;
 import java.util.HashSet ;
 import java.util.List ;
+import java.util.Locale ;
 import java.util.Map ;
 import java.util.Set ;
 
@@ -86,51 +91,105 @@ public class QuickLaunchHelper
 		final List<String> currentSaved = getSavedComponents(prefs) ;
 		final Set<String> checkedSet = new HashSet<>(currentSaved) ;
 
+		LinearLayout container = new LinearLayout(activity) ;
+		container.setOrientation(LinearLayout.VERTICAL) ;
+		container.setPadding(dp(activity, 14), dp(activity, 10), dp(activity, 14), dp(activity, 4)) ;
+
+		LinearLayout topTools = new LinearLayout(activity) ;
+		topTools.setOrientation(LinearLayout.HORIZONTAL) ;
+		topTools.setGravity(Gravity.CENTER_VERTICAL) ;
+		LinearLayout.LayoutParams ttlp = new LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+		ttlp.bottomMargin = dp(activity, 8) ;
+		topTools.setLayoutParams(ttlp) ;
+
+		final EditText searchBox = new EditText(activity) ;
+		searchBox.setHint("Buscar aplicación...") ;
+		searchBox.setSingleLine(true) ;
+		searchBox.setTextSize(14f) ;
+		LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
+		searchBox.setLayoutParams(sblp) ;
+		topTools.addView(searchBox) ;
+
+		final TextView btnClearAll = new TextView(activity) ;
+		btnClearAll.setText("Limpiar (" + checkedSet.size() + ")") ;
+		btnClearAll.setTextColor(Color.rgb(255, 130, 130)) ;
+		btnClearAll.setTextSize(12.5f) ;
+		btnClearAll.setTypeface(null, Typeface.BOLD) ;
+		btnClearAll.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 6), dp(activity, 6)) ;
+		topTools.addView(btnClearAll) ;
+		container.addView(topTools) ;
+
 		ScrollView scroll = new ScrollView(activity) ;
-		LinearLayout listLayout = new LinearLayout(activity) ;
+		final LinearLayout listLayout = new LinearLayout(activity) ;
 		listLayout.setOrientation(LinearLayout.VERTICAL) ;
-		listLayout.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8)) ;
 		scroll.addView(listLayout) ;
+		container.addView(scroll) ;
 
-		for(final Application app : installable)
-			{
-				final String comp = app.getComponentInfo() ;
-				LinearLayout row = new LinearLayout(activity) ;
-				row.setOrientation(LinearLayout.HORIZONTAL) ;
-				row.setGravity(Gravity.CENTER_VERTICAL) ;
-				row.setPadding(dp(activity, 6), dp(activity, 7), dp(activity, 6), dp(activity, 7)) ;
+		final Runnable rebuildRows = () -> {
+			String query = searchBox.getText().toString().trim().toLowerCase(Locale.getDefault()) ;
+			listLayout.removeAllViews() ;
+			for(final Application app : installable)
+				{
+					String name = app.getDisplayName() ;
+					if(!query.isEmpty() && !name.toLowerCase(Locale.getDefault()).contains(query)) continue ;
 
-				ImageView iv = new ImageView(activity) ;
-				int iconPx = dp(activity, 36) ;
-				LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconPx, iconPx) ;
-				ilp.setMarginEnd(dp(activity, 12)) ;
-				iv.setLayoutParams(ilp) ;
-				Drawable d = app.getIcon() ;
-				if(d != null) iv.setImageDrawable(d) ;
-				row.addView(iv) ;
+					final String comp = app.getComponentInfo() ;
+					LinearLayout row = new LinearLayout(activity) ;
+					row.setOrientation(LinearLayout.HORIZONTAL) ;
+					row.setGravity(Gravity.CENTER_VERTICAL) ;
+					row.setPadding(dp(activity, 4), dp(activity, 6), dp(activity, 4), dp(activity, 6)) ;
 
-				TextView tv = new TextView(activity) ;
-				tv.setText(app.getDisplayName()) ;
-				tv.setTextSize(15f) ;
-				LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
-				tv.setLayoutParams(tlp) ;
-				row.addView(tv) ;
+					ImageView iv = new ImageView(activity) ;
+					int iconPx = dp(activity, 34) ;
+					LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconPx, iconPx) ;
+					ilp.setMarginEnd(dp(activity, 10)) ;
+					iv.setLayoutParams(ilp) ;
+					Drawable d = app.getIcon() ;
+					if(d != null) iv.setImageDrawable(d) ;
+					row.addView(iv) ;
 
-				final CheckBox cb = new CheckBox(activity) ;
-				cb.setChecked(checkedSet.contains(comp)) ;
-				cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
-					if(isChecked) checkedSet.add(comp) ;
-						else checkedSet.remove(comp) ;
-				}) ;
-				row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
-				row.addView(cb) ;
+					TextView tv = new TextView(activity) ;
+					tv.setText(name) ;
+					tv.setTextSize(14.5f) ;
+					tv.setMaxLines(1) ;
+					tv.setEllipsize(TextUtils.TruncateAt.END) ;
+					LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
+					tv.setLayoutParams(tlp) ;
+					row.addView(tv) ;
 
-				listLayout.addView(row) ;
-			}
+					final CheckBox cb = new CheckBox(activity) ;
+					cb.setChecked(checkedSet.contains(comp)) ;
+					cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+						if(isChecked) checkedSet.add(comp) ;
+							else checkedSet.remove(comp) ;
+						btnClearAll.setText("Limpiar (" + checkedSet.size() + ")") ;
+					}) ;
+					row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
+					row.addView(cb) ;
+
+					listLayout.addView(row) ;
+				}
+		} ;
+
+		searchBox.addTextChangedListener(new TextWatcher()
+		{
+			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { rebuildRows.run() ; }
+			@Override public void afterTextChanged(Editable s) { }
+		}) ;
+
+		btnClearAll.setOnClickListener(v -> {
+			checkedSet.clear() ;
+			btnClearAll.setText("Limpiar (0)") ;
+			rebuildRows.run() ;
+		}) ;
+
+		rebuildRows.run() ;
 
 		new AlertDialog.Builder(activity)
 			.setTitle("Inicio rápido (Selección múltiple)")
-			.setView(scroll)
+			.setView(container)
 			.setPositiveButton("Adicionar / Guardar", (dialog, which) -> {
 				List<String> updated = new ArrayList<>() ;
 				for(String oldComp : currentSaved)
@@ -190,11 +249,25 @@ public class QuickLaunchHelper
 
 		int rows = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_ROWS, 2))) ;
 		int cols = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_COLS, 4))) ;
-		int iconSizeDp = Math.max(28, Math.min(96, prefs.getInt(Constants.QUICK_LAUNCH_ICON_SIZE, 48))) ;
-		int iconSizePx = dp(context, iconSizeDp) ;
-		int cellPadPx = Math.max(dp(context, 3), Math.round(iconSizePx * 0.10f)) ;
-		int cellWidthPx = iconSizePx + (cellPadPx * 2) ;
 		int maxItems = Math.min(visibleApps.size(), rows * cols) ;
+		int actualCols = Math.min(cols, maxItems) ;
+
+		int iconSizeDp = Math.max(28, Math.min(96, prefs.getInt(Constants.QUICK_LAUNCH_ICON_SIZE, 48))) ;
+		int spacingDp = Math.max(0, Math.min(24, prefs.getInt(Constants.QUICK_LAUNCH_SPACING, 4))) ;
+
+		int iconSizePx = dp(context, iconSizeDp) ;
+		int cellPadPx = dp(context, spacingDp) / 2 ;
+		int cellWidthPx = iconSizePx + (cellPadPx * 2) ;
+
+		// Autoajuste inteligente para evitar que los iconos se salgan de la pantalla
+		DisplayMetrics dm = context.getResources().getDisplayMetrics() ;
+		int maxAvailableWidth = dm.widthPixels - dp(context, 20) ;
+		if(actualCols > 0 && (cellWidthPx * actualCols) > maxAvailableWidth)
+			{
+				cellWidthPx = Math.max(dp(context, 24), maxAvailableWidth / actualCols) ;
+				cellPadPx = Math.min(cellPadPx, Math.max(dp(context, 1), cellWidthPx / 10)) ;
+				iconSizePx = Math.max(dp(context, 20), cellWidthPx - (cellPadPx * 2)) ;
+			}
 
 		if(selectedSwapIndex >= maxItems) selectedSwapIndex = -1 ;
 
@@ -250,7 +323,6 @@ public class QuickLaunchHelper
 				container.addView(actionBar) ;
 			}
 
-		int actualCols = Math.min(cols, maxItems) ;
 		GridLayout grid = new GridLayout(context) ;
 		grid.setColumnCount(actualCols) ;
 		LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
