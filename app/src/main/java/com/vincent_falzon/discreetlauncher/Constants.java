@@ -106,6 +106,7 @@ public interface Constants
 	String FLOATING_POS_Y = "floating_pos_y" ;
 	String FLOATING_LOCKED = "floating_locked" ;
 	String FLOATING_COLUMNS = "floating_columns" ;
+		String FLOATING_ICON_SIZE_DP = "floating_icon_size_dp" ;
 	String FLOATING_PANEL_WIDTH_DP = "floating_panel_width_dp" ;
 	String FLOATING_TOP_PCT = "floating_top_pct" ;
 	String FLOATING_MID_PCT = "floating_mid_pct" ;

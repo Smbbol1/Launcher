@@ -62,6 +62,7 @@ private final TextView[] colButtons = new TextView[4] ;
 private final TextView[] zoneTabs = new TextView[3] ;
 private LinearLayout gestureCardsContainer ;
 private String selectedGestureZone = "top" ;
+private SeekBar seekIconSize ; private TextView labelIconSize ;
 
 private int dp(int value)
 {
@@ -103,6 +104,8 @@ root.addView(switchLocked) ;
 
 TextView helpLocked = addSubText(root, getString(R.string.floating_lock_help)) ;
 helpLocked.setPadding(0, dp(4), 0, dp(16)) ;
+labelIconSize = addBoldLabel(root) ;
+seekIconSize = addSeekBar(root, 44) ;
 
 labelTopPct = addBoldLabel(root) ;
 btnTopColor = addColorButton(root, Constants.FLOATING_TOP_COLOR, Color.WHITE) ;
@@ -298,6 +301,7 @@ rebuildGestureCards() ;
 
 setContentView(scroll) ;
 
+int iconSizeDp = prefs.getInt(Constants.FLOATING_ICON_SIZE_DP, 40) ;
 int topPct = prefs.getInt(Constants.FLOATING_TOP_PCT, 33) ;
 int midPct = prefs.getInt(Constants.FLOATING_MID_PCT, 34) ;
 int botPct = prefs.getInt(Constants.FLOATING_BOT_PCT, 33) ;
@@ -311,6 +315,8 @@ int multiTapMs = prefs.getInt("floating_multi_tap_ms", 180) ;
 switchEnabled.setChecked(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) ;
 switchLocked.setChecked(prefs.getBoolean(Constants.FLOATING_LOCKED, false)) ;
 
+seekIconSize.setProgress(Math.max(0, iconSizeDp - 24)) ;
+labelIconSize.setText("Tamaño de íconos y etiquetas (" + iconSizeDp + " dp)") ;
 seekTopPct.setProgress(topPct) ;
 seekMidPct.setProgress(midPct) ;
 seekBotPct.setProgress(botPct) ;
@@ -350,6 +356,7 @@ SeekBar.OnSeekBarChangeListener seekListener = new SeekBar.OnSeekBarChangeListen
 @Override
 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser)
 {
+int icZ = seekIconSize.getProgress() + 24 ; labelIconSize.setText("Tamaño de íconos y etiquetas (" + icZ + " dp)") ;
 int tp = seekTopPct.getProgress() ;
 int mp = seekMidPct.getProgress() ;
 int bp = seekBotPct.getProgress() ;
@@ -362,7 +369,7 @@ int mt = seekMultiTapMs.getProgress() * 10 ;
 
 updateLabels(tp, mp, bp, pw, w, h, s, o, mt) ;
 prefs.edit()
-.putInt(Constants.FLOATING_TOP_PCT, tp)
+.putInt(Constants.FLOATING_ICON_SIZE_DP, icZ).putInt(Constants.FLOATING_TOP_PCT, tp)
 .putInt(Constants.FLOATING_MID_PCT, mp)
 .putInt(Constants.FLOATING_BOT_PCT, bp)
 .putInt(Constants.FLOATING_PANEL_WIDTH_DP, pw)

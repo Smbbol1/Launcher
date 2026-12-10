@@ -489,10 +489,12 @@ scrollView.setVerticalScrollBarEnabled(false) ;
 GridLayout grid = new GridLayout(this) ;
 grid.setColumnCount(columns) ;
 
-int innerWidthPx = panelWidthPx - dpToPx(12) ;
-int cellWidthPx = Math.max(dpToPx(44), innerWidthPx / columns) ;
-int iconSizePx = Math.max(dpToPx(28), Math.min(dpToPx(52), Math.round(cellWidthPx * 0.62f))) ;
-boolean showLabels = cellWidthPx >= dpToPx(56) ;
+ int iconSizeDp = Math.max(24, Math.min(68, prefs.getInt(Constants.FLOATING_ICON_SIZE_DP, 40))) ;
+int iconSizePx = dpToPx(iconSizeDp) ;
+int innerWidthPx = panelWidthPx - drToPx(12) ;
+int cellWidthPx = Math.max(iconSizePx + dpToPx(8), innerWidthPx / columns) ;
+float labelTextSp = Math.max(8.5f, Math.min(13.5f, iconSizeDp * 0.263f)) ;
+boolean showLabels = cellWidthPx >= dpToPx(44) ;
 
 if(favorites == null || favorites.isEmpty())
 {
@@ -577,7 +579,7 @@ if(showLabels)
 TextView label = new TextView(this) ;
 label.setText(app.getDisplayName()) ;
 label.setTextColor(Color.WHITE) ;
-label.setTextSize(10.5f) ;
+label.setTextSize(labelTextSp) ;
 label.setMaxLines(1) ;
 label.setEllipsize(TextUtils.TruncateAt.END) ;
 label.setGravity(Gravity.CENTER) ;
