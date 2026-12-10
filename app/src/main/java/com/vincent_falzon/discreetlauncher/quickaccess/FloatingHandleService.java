@@ -404,24 +404,69 @@ btnClose.setTextSize(15) ;
 btnClose.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
 btnClose.setOnClickListener(v -> hideFavoritesSidebar()) ;
 
-TextView btnCustomTools = new TextView(this) ;
+final TextView btnCustomTools = new TextView(this) ;
 btnCustomTools.setText("❖") ;
-btnCustomTools.setTextColor(Color.WHITE) ;
+btnCustomTools.setTextColor(ScreenDrawOverlay.isActive() ? Color.rgb(76, 175, 80) : Color.WHITE) ;
 btnCustomTools.setTextSize(17) ;
 btnCustomTools.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
-btnCustomTools.setOnClickListener(v -> {
-boolean nextState = !ScreenDrawOverlay.isActive() ;
-hideFavoritesSidebar() ;
-ScreenDrawOverlay.setEnabled(this, nextState) ;
-Utils.displayLongToast(this, nextState ? "Lápiz en pantalla: ON" : "Lápiz en pantalla: OFF") ;
-}) ;
+final LinearLayout toolsTabPanel = new LinearLayout(this) ;
+toolsTabPanel.setOrientation(LinearLayout.VERTICAL) ;
+toolsTabPanel.setPadding(dpToPx(10), dpToPx(8), dpToPx(10), dpToPx(8)) ;
+GradientDrawable toolsTabBg = new GradientDrawable() ;
+toolsTabBg.setColor(Color.argb(235, 34, 38, 46)) ;
+toolsTabBg.setCornerRadius(dpToPx(12)) ;
+toolsTabBg.setStroke(dpToPx(1), Color.argb(90, 255, 255, 255)) ;
+toolsTabPanel.setBackground(toolsTabBg) ;
+LinearLayout.LayoutParams toolsTabLp = new LinearLayout.LayoutParams(
+    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
+toolsTabLp.bottomMargin = dpToPx(6) ;
+toolsTabPanel.setLayoutParams(toolsTabLp) ;
+toolsTabPanel.setVisibility(View.GONE) ;
 
+LinearLayout penRow = new LinearLayout(this) ;
+penRow.setOrientation(LinearLayout.HORIZONTAL) ;
+penRow.setGravity(Gravity.CENTER_VERTICAL) ;
+TextView penLabel = new TextView(this) ;
+penLabel.setText("✏ Lápiz") ;
+penLabel.setTextColor(Color.WHITE) ;
+penLabel.setTextSize(13.5f) ;
+penLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) ;
+penRow.addView(penLabel) ;
+final TextView penSwitch = new TextView(this) ;
+penSwitch.setTextColor(Color.WHITE) ;
+penSwitch.setTextSize(11f) ;
+penSwitch.setGravity(Gravity.CENTER) ;
+penSwitch.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4)) ;
+Runnable syncPenUI = () -> {
+boolean active = ScreenDrawOverlay.isActive() ;
+penSwitch.setText(active ? "ON" : "OFF") ;
+GradientDrawable swBg = new GradientDrawable() ;
+swBg.setCornerRadius(dpToPx(14)) ;
+swBg.setColor(active ? Color.rgb(46, 160, 67) : Color.rgb(75, 80, 90)) ;
+swBg.setStroke(dpToPx(1), active ? Color.rgb(130, 235, 165) : Color.argb(80, 255, 255, 255)) ;
+penSwitch.setBackground(swBg) ;
+btnCustomTools.setTextColor(active ? Color.rgb(76, 175, 80) : Color.WHITE) ;
+} ;
+syncPenUI.run() ;
+penSwitch.setOnClickListener(v -> {
+boolean nextState = !ScreenDrawOverlay.isActive() ;
+ScreenDrawOverlay.setEnabled(this, nextState) ;
+syncPenUI.run() ;
+if(nextState) hideFavoritesSidebar() ;
+}) ;
+penRow.addView(penSwitch) ;
+toolsTabPanel.addView(penRow) ;
+btnCustomTools.setOnClickListener(v -> {
+syncPenUI.run() ;
+toolsTabPanel.setVisibility(toolsTabPanel.getVisibility() == View.GONE ? View.VISIBLE : View.GONE) ;
+}) ;
 header.addView(btnSettings) ;
 header.addView(btnLauncherMenu) ;
 header.addView(btnCustomTools) ;
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
+sidebarPanel.addView(toolsTabPanel) ;
 
 LinearLayout actionTopBar = new LinearLayout(this) ;
 actionTopBar.setOrientation(LinearLayout.HORIZONTAL) ;
