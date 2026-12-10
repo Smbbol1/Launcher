@@ -161,12 +161,20 @@ public class Application
 			activityIntent.addCategory(Intent.CATEGORY_LAUNCHER) ;
 			activityIntent.setClassName(apk, name) ;
 			activityIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
-			if(activityIntent.resolveActivity(apkManager) != null) context.startActivity(activityIntent) ;
+			android.os.Bundle launchOpts = null ;
+			android.graphics.Rect splitBounds = com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.getSplitTargetBounds(apk) ;
+			if(splitBounds != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N)
+				{
+					android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic() ;
+					opts.setLaunchBounds(splitBounds) ;
+					launchOpts = opts.toBundle() ;
+				}
+			if(activityIntent.resolveActivity(apkManager) != null) context.startActivity(activityIntent, launchOpts) ;
 				else
 				{
 					// If it was not found, launch the default intent of the package
 					packageIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
-					context.startActivity(packageIntent) ;
+					context.startActivity(packageIntent, launchOpts) ;
 				}
 			return true ;
 		}

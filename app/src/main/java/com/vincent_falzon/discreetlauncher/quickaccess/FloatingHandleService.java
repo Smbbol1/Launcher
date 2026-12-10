@@ -404,8 +404,21 @@ btnClose.setTextSize(15) ;
 btnClose.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
 btnClose.setOnClickListener(v -> hideFavoritesSidebar()) ;
 
+TextView btnCustomTools = new TextView(this) ;
+btnCustomTools.setText("❖") ;
+btnCustomTools.setTextColor(Color.WHITE) ;
+btnCustomTools.setTextSize(17) ;
+btnCustomTools.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
+btnCustomTools.setOnClickListener(v -> {
+boolean nextState = !ScreenDrawOverlay.isActive() ;
+hideFavoritesSidebar() ;
+ScreenDrawOverlay.setEnabled(this, nextState) ;
+Utils.displayLongToast(this, nextState ? "Lápiz en pantalla: ON" : "Lápiz en pantalla: OFF") ;
+}) ;
+
 header.addView(btnSettings) ;
 header.addView(btnLauncherMenu) ;
+header.addView(btnCustomTools) ;
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
