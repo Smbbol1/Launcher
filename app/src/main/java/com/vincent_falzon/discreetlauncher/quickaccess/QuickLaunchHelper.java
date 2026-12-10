@@ -1,0 +1,356 @@
+package com.vincent_falzon.discreetlauncher.quickaccess ;
+
+import android.app.Activity ;
+import android.content.Context ;
+import android.content.Intent ;
+import android.content.SharedPreferences ;
+import android.graphics.Color ;
+import android.graphics.Typeface ;
+import android.graphics.drawable.Drawable ;
+import android.graphics.drawable.GradientDrawable ;
+import android.net.Uri ;
+import android.text.TextUtils ;
+import android.util.TypedValue ;
+import android.view.Gravity ;
+import android.view.HapticFeedbackConstants ;
+import android.view.View ;
+import android.view.ViewGroup ;
+import android.widget.CheckBox ;
+import android.widget.GridLayout ;
+import android.widget.ImageView ;
+import android.widget.LinearLayout ;
+import android.widget.ScrollView ;
+import android.widget.TextView ;
+import androidx.appcompat.app.AlertDialog ;
+import androidx.preference.PreferenceManager ;
+import com.vincent_falzon.discreetlauncher.ActivityMain ;
+import com.vincent_falzon.discreetlauncher.Constants ;
+import com.vincent_falzon.discreetlauncher.core.Application ;
+import com.vincent_falzon.discreetlauncher.core.ApplicationsList ;
+import com.vincent_falzon.discreetlauncher.core.Folder ;
+import com.vincent_falzon.discreetlauncher.core.Search ;
+import com.vincent_falzon.discreetlauncher.core.Shortcut ;
+import java.util.ArrayList ;
+import java.util.Collections ;
+import java.util.HashMap ;
+import java.util.HashSet ;
+import java.util.List ;
+import java.util.Map ;
+import java.util.Set ;
+
+public class QuickLaunchHelper
+{
+	private static int selectedSwapIndex = -1 ;
+
+	public static List<String> getSavedComponents(SharedPreferences prefs)
+	{
+		String raw = prefs.getString(Constants.QUICK_LAUNCH_APPS, "") ;
+		List<String> list = new ArrayList<>() ;
+		if(raw == null || raw.trim().isEmpty()) return list ;
+		for(String part : raw.split("\\|"))
+			{
+				String clean = part.trim() ;
+				if(!clean.isEmpty() && !list.contains(clean)) list.add(clean) ;
+			}
+		return list ;
+	}
+
+	public static void saveComponents(SharedPreferences prefs, List<String> list)
+	{
+		StringBuilder sb = new StringBuilder() ;
+		for(int i = 0 ; i < list.size() ; i++)
+			{
+				if(i > 0) sb.append("|") ;
+				sb.append(list.get(i)) ;
+			}
+		prefs.edit().putString(Constants.QUICK_LAUNCH_APPS, sb.toString()).apply() ;
+	}
+
+	public static void showMultiAppPicker(final Activity activity, final Runnable onSaved)
+	{
+		final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity) ;
+		ApplicationsList appList = ActivityMain.getApplicationsList() ;
+		if(appList == null)
+			{
+				appList = new ApplicationsList() ;
+				appList.update(activity) ;
+			}
+
+		final List<Application> installable = new ArrayList<>() ;
+		for(Application app : appList.getApplications(true))
+			{
+				if(!(app instanceof Folder) && !(app instanceof Search) && !(app instanceof Shortcut))
+					installable.add(app) ;
+			}
+
+		final List<String> currentSaved = getSavedComponents(prefs) ;
+		final Set<String> checkedSet = new HashSet<>(currentSaved) ;
+
+		ScrollView scroll = new ScrollView(activity) ;
+		LinearLayout listLayout = new LinearLayout(activity) ;
+		listLayout.setOrientation(LinearLayout.VERTICAL) ;
+		listLayout.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8)) ;
+		scroll.addView(listLayout) ;
+
+		for(final Application app : installable)
+			{
+				final String comp = app.getComponentInfo() ;
+				LinearLayout row = new LinearLayout(activity) ;
+				row.setOrientation(LinearLayout.HORIZONTAL) ;
+				row.setGravity(Gravity.CENTER_VERTICAL) ;
+				row.setPadding(dp(activity, 6), dp(activity, 7), dp(activity, 6), dp(activity, 7)) ;
+
+				ImageView iv = new ImageView(activity) ;
+				int iconPx = dp(activity, 36) ;
+				LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconPx, iconPx) ;
+				ilp.setMarginEnd(dp(activity, 12)) ;
+				iv.setLayoutParams(ilp) ;
+				Drawable d = app.getIcon() ;
+				if(d != null) iv.setImageDrawable(d) ;
+				row.addView(iv) ;
+
+				TextView tv = new TextView(activity) ;
+				tv.setText(app.getDisplayName()) ;
+				tv.setTextSize(15f) ;
+				LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
+				tv.setLayoutParams(tlp) ;
+				row.addView(tv) ;
+
+				final CheckBox cb = new CheckBox(activity) ;
+				cb.setChecked(checkedSet.contains(comp)) ;
+				cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+					if(isChecked) checkedSet.add(comp) ;
+						else checkedSet.remove(comp) ;
+				}) ;
+				row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
+				row.addView(cb) ;
+
+				listLayout.addView(row) ;
+			}
+
+		new AlertDialog.Builder(activity)
+			.setTitle("Inicio rápido (Selección múltiple)")
+			.setView(scroll)
+			.setPositiveButton("Adicionar / Guardar", (dialog, which) -> {
+				List<String> updated = new ArrayList<>() ;
+				for(String oldComp : currentSaved)
+					if(checkedSet.contains(oldComp)) updated.add(oldComp) ;
+				for(Application app : installable)
+					{
+						String c = app.getComponentInfo() ;
+						if(checkedSet.contains(c) && !updated.contains(c)) updated.add(c) ;
+					}
+				saveComponents(prefs, updated) ;
+				selectedSwapIndex = -1 ;
+				if(onSaved != null) onSaved.run() ;
+			})
+			.setNegativeButton("Cancelar", null)
+			.show() ;
+	}
+
+	public static void renderOnHome(final Context context, final LinearLayout container)
+	{
+		if(container == null) return ;
+		final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context) ;
+		final List<String> saved = getSavedComponents(prefs) ;
+
+		if(saved.isEmpty() || ActivityMain.getApplicationsList() == null)
+			{
+				container.removeAllViews() ;
+				container.setVisibility(View.GONE) ;
+				selectedSwapIndex = -1 ;
+				return ;
+			}
+
+		Map<String, Application> appMap = new HashMap<>() ;
+		for(Application a : ActivityMain.getApplicationsList().getApplications(true))
+			appMap.put(a.getComponentInfo(), a) ;
+
+		final List<Application> visibleApps = new ArrayList<>() ;
+		List<String> validComps = new ArrayList<>() ;
+		for(String comp : saved)
+			{
+				Application found = appMap.get(comp) ;
+				if(found != null)
+					{
+						visibleApps.add(found) ;
+						validComps.add(comp) ;
+					}
+			}
+
+		if(validComps.size() != saved.size()) saveComponents(prefs, validComps) ;
+
+		if(visibleApps.isEmpty())
+			{
+				container.removeAllViews() ;
+				container.setVisibility(View.GONE) ;
+				selectedSwapIndex = -1 ;
+				return ;
+			}
+
+		int rows = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_ROWS, 2))) ;
+		int cols = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_COLS, 4))) ;
+		int iconSizeDp = Math.max(28, Math.min(96, prefs.getInt(Constants.QUICK_LAUNCH_ICON_SIZE, 48))) ;
+		int iconSizePx = dp(context, iconSizeDp) ;
+		int cellPadPx = Math.max(dp(context, 3), Math.round(iconSizePx * 0.10f)) ;
+		int cellWidthPx = iconSizePx + (cellPadPx * 2) ;
+		int maxItems = Math.min(visibleApps.size(), rows * cols) ;
+
+		if(selectedSwapIndex >= maxItems) selectedSwapIndex = -1 ;
+
+		container.removeAllViews() ;
+		container.setVisibility(View.VISIBLE) ;
+
+		if(selectedSwapIndex >= 0 && selectedSwapIndex < maxItems)
+			{
+				final Application selApp = visibleApps.get(selectedSwapIndex) ;
+				LinearLayout actionBar = new LinearLayout(context) ;
+				actionBar.setOrientation(LinearLayout.HORIZONTAL) ;
+				actionBar.setGravity(Gravity.CENTER) ;
+				actionBar.setPadding(dp(context, 8), dp(context, 5), dp(context, 8), dp(context, 5)) ;
+				GradientDrawable barBg = new GradientDrawable() ;
+				barBg.setColor(Color.argb(220, 28, 32, 40)) ;
+				barBg.setCornerRadius(dp(context, 14)) ;
+				barBg.setStroke(dp(context, 1), Color.argb(90, 255, 255, 255)) ;
+				actionBar.setBackground(barBg) ;
+				LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+				blp.bottomMargin = dp(context, 6) ;
+				actionBar.setLayoutParams(blp) ;
+
+				TextView btnRemove = buildBarButton(context, "Retirar de inicio", Color.rgb(255, 200, 110)) ;
+				btnRemove.setOnClickListener(v -> {
+					List<String> current = getSavedComponents(prefs) ;
+					current.remove(selApp.getComponentInfo()) ;
+					saveComponents(prefs, current) ;
+					selectedSwapIndex = -1 ;
+					renderOnHome(context, container) ;
+				}) ;
+
+				TextView btnUninstall = buildBarButton(context, "Desinstalar (limpio)", Color.rgb(255, 115, 115)) ;
+				btnUninstall.setOnClickListener(v -> {
+					String pkg = selApp.getApk() ;
+					List<String> current = getSavedComponents(prefs) ;
+					current.remove(selApp.getComponentInfo()) ;
+					saveComponents(prefs, current) ;
+					selectedSwapIndex = -1 ;
+					renderOnHome(context, container) ;
+					performCleanUninstall(context, pkg) ;
+				}) ;
+
+				TextView btnCancel = buildBarButton(context, "✕", Color.LTGRAY) ;
+				btnCancel.setOnClickListener(v -> {
+					selectedSwapIndex = -1 ;
+					renderOnHome(context, container) ;
+				}) ;
+
+				actionBar.addView(btnRemove) ;
+				actionBar.addView(btnUninstall) ;
+				actionBar.addView(btnCancel) ;
+				container.addView(actionBar) ;
+			}
+
+		int actualCols = Math.min(cols, maxItems) ;
+		GridLayout grid = new GridLayout(context) ;
+		grid.setColumnCount(actualCols) ;
+		LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+		grid.setLayoutParams(glp) ;
+
+		for(int i = 0 ; i < maxItems ; i++)
+			{
+				final int itemIndex = i ;
+				final Application app = visibleApps.get(i) ;
+
+				LinearLayout cell = new LinearLayout(context) ;
+				cell.setOrientation(LinearLayout.VERTICAL) ;
+				cell.setGravity(Gravity.CENTER) ;
+				cell.setPadding(cellPadPx, cellPadPx, cellPadPx, cellPadPx) ;
+				GridLayout.LayoutParams clp = new GridLayout.LayoutParams() ;
+				clp.width = cellWidthPx ;
+				clp.height = ViewGroup.LayoutParams.WRAP_CONTENT ;
+				cell.setLayoutParams(clp) ;
+
+				if(selectedSwapIndex == itemIndex)
+					{
+						GradientDrawable selBg = new GradientDrawable() ;
+						selBg.setColor(Color.argb(95, 45, 125, 210)) ;
+						selBg.setCornerRadius(dp(context, 12)) ;
+						selBg.setStroke(dp(context, 1), Color.rgb(100, 180, 255)) ;
+						cell.setBackground(selBg) ;
+					}
+
+				ImageView iv = new ImageView(context) ;
+				iv.setLayoutParams(new LinearLayout.LayoutParams(iconSizePx, iconSizePx)) ;
+				iv.setScaleType(ImageView.ScaleType.FIT_CENTER) ;
+				Drawable icon = app.getIcon() ;
+				if(icon != null) iv.setImageDrawable(icon) ;
+				cell.addView(iv) ;
+
+				cell.setOnClickListener(v -> {
+					if(selectedSwapIndex >= 0)
+						{
+							if(selectedSwapIndex != itemIndex)
+								{
+									List<String> current = getSavedComponents(prefs) ;
+									if(selectedSwapIndex < current.size() && itemIndex < current.size())
+										{
+											Collections.swap(current, selectedSwapIndex, itemIndex) ;
+											saveComponents(prefs, current) ;
+										}
+								}
+							selectedSwapIndex = -1 ;
+							renderOnHome(context, container) ;
+						}
+					else
+						{
+							app.start(v) ;
+						}
+				}) ;
+
+				cell.setOnLongClickListener(v -> {
+					v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) ;
+					selectedSwapIndex = (selectedSwapIndex == itemIndex) ? -1 : itemIndex ;
+					renderOnHome(context, container) ;
+					return true ;
+				}) ;
+
+				grid.addView(cell) ;
+			}
+
+		container.addView(grid) ;
+	}
+
+	private static TextView buildBarButton(Context context, String label, int color)
+	{
+		TextView btn = new TextView(context) ;
+		btn.setText(label) ;
+		btn.setTextColor(color) ;
+		btn.setTextSize(12f) ;
+		btn.setTypeface(null, Typeface.BOLD) ;
+		btn.setMaxLines(1) ;
+		btn.setEllipsize(TextUtils.TruncateAt.END) ;
+		btn.setPadding(dp(context, 10), dp(context, 5), dp(context, 10), dp(context, 5)) ;
+		return btn ;
+	}
+
+	private static void performCleanUninstall(Context context, String pkg)
+	{
+		if(pkg == null || pkg.isEmpty() || pkg.startsWith("discreetlauncher.")) return ;
+		if(CleanUninstallAccessibilityService.isServiceEnabled(context))
+			{
+				CleanUninstallAccessibilityService.enqueuePackages(context, Collections.singletonList(pkg)) ;
+			}
+		else
+			{
+				Intent delIntent = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)) ;
+				delIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
+				context.startActivity(delIntent) ;
+			}
+	}
+
+	private static int dp(Context context, int value)
+	{
+		return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics())) ;
+	}
+}

@@ -90,6 +90,10 @@ public interface Constants
 	String ACTION_NOTIFICATIONS = "action_notifications" ;
 	String ACTION_OPEN_DRAWER = "action_open_drawer" ;
 	String ACTION_OPEN_FAVORITES = "action_open_favorites" ;
+	String QUICK_LAUNCH_APPS = "quick_launch_apps" ;
+	String QUICK_LAUNCH_ROWS = "quick_launch_rows" ;
+	String QUICK_LAUNCH_COLS = "quick_launch_cols" ;
+	String QUICK_LAUNCH_ICON_SIZE = "quick_launch_icon_size" ;
 
 	// Constants related to personal floating edge handle
 	String FLOATING_ENABLED = "floating_enabled" ;

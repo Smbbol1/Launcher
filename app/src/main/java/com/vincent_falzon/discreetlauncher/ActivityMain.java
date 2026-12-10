@@ -62,7 +62,10 @@ import com.vincent_falzon.discreetlauncher.events.ShortcutLegacyListener ;
 import com.vincent_falzon.discreetlauncher.events.PackagesListener ;
 import com.vincent_falzon.discreetlauncher.menu.DialogMenu ;
 import com.vincent_falzon.discreetlauncher.quickaccess.NotificationDisplayer ;
+import com.vincent_falzon.discreetlauncher.quickaccess.FirstRunPermissionsDialog ;
+import android.widget.LinearLayout ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
+import com.vincent_falzon.discreetlauncher.quickaccess.QuickLaunchHelper ;
 
 /**
  * Main activity managing the home screen and app drawer.
@@ -234,22 +237,8 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 				ContextCompat.registerReceiver(this, shortcutLegacyListener, shortcutLegacyListener.getFilter(), ContextCompat.RECEIVER_EXPORTED) ;
 			}
 
-		// Request overlay permission automatically on first launch
-		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !settings.getBoolean("first_run_overlay_asked", false))
-			{
-				settings.edit().putBoolean("first_run_overlay_asked", true).apply() ;
-				if(!Settings.canDrawOverlays(this))
-					{
-						settings.edit().putBoolean("first_run_overlay_pending", true).apply() ;
-						Utils.displayLongToast(this, getString(R.string.floating_permission_required)) ;
-						Intent overlayIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())) ;
-						startActivity(overlayIntent) ;
-					}
-				else
-					{
-						settings.edit().putBoolean(Constants.FLOATING_ENABLED, true).apply() ;
-					}
-			}
+		// Show unified permissions wizard on first launch
+		homeScreen.post(() -> FirstRunPermissionsDialog.showIfNeeded(this)) ;
 	}
 
 
@@ -621,6 +610,8 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		favoritesAdapter.notifyDataSetChanged() ;
 		drawerAdapter.notifyDataSetChanged() ;
+		LinearLayout qlContainer = findViewById(R.id.quick_launch_container) ;
+		QuickLaunchHelper.renderOnHome(this, qlContainer) ;
 		adapters_update_needed = false ;
 	}
 
@@ -681,13 +672,10 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		// Let the parent actions be performed
 		super.onResume() ;
-		if(settings.getBoolean("first_run_overlay_pending", false))
-			{
-				settings.edit().putBoolean("first_run_overlay_pending", false).apply() ;
-				if(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
-					settings.edit().putBoolean(Constants.FLOATING_ENABLED, true).apply() ;
-			}
+		FirstRunPermissionsDialog.refreshIfShowing(this) ;
 		FloatingHandleService.syncServiceState(this) ;
+		LinearLayout qlContainer = findViewById(R.id.quick_launch_container) ;
+		QuickLaunchHelper.renderOnHome(this, qlContainer) ;
 
 
 		// Hide the favorites panel and the applications drawer
@@ -804,6 +792,15 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	/**
 	 * Called when this activity is destroyed.
 	 */
+	@Override
+	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
+	{
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults) ;
+		if(requestCode == FirstRunPermissionsDialog.REQ_RUNTIME_PERMS)
+			FirstRunPermissionsDialog.refreshIfShowing(this) ;
+	}
+
+
 	@Override
 	public void onDestroy()
 	{

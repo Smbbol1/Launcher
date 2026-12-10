@@ -40,6 +40,7 @@ import com.vincent_falzon.discreetlauncher.core.Shortcut ;
 import com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
 import com.vincent_falzon.discreetlauncher.quickaccess.GestureActionExecutor ;
+import com.vincent_falzon.discreetlauncher.quickaccess.QuickLaunchHelper ;
 import java.io.File ;
 import java.io.FileWriter ;
 import java.io.PrintWriter ;
@@ -151,6 +152,91 @@ labelSensitivity = addBoldLabel(root) ;
 seekSensitivity = addSeekBar(root, 64) ;
 labelOpacity = addBoldLabel(root) ;
 seekOpacity = addSeekBar(root, 90) ;
+
+// Quick Launch Section (Pantalla de inicio)
+TextView qlHeader = new TextView(this) ;
+qlHeader.setText("Inicio rápido (Pantalla de inicio)") ;
+qlHeader.setTextSize(18) ;
+qlHeader.setTypeface(null, Typeface.BOLD) ;
+qlHeader.setPadding(0, dp(22), 0, dp(6)) ;
+root.addView(qlHeader) ;
+
+addSubText(root, "Selecciona varias apps con palomita para fijarlas abajo en el inicio (sin consumo de batería). Mantén presionado un ícono para retirarlo, desinstalar limpio o intercambiarlo con otro.") ;
+
+final TextView btnQuickLaunch = new TextView(this) ;
+int initialQlCount = QuickLaunchHelper.getSavedComponents(prefs).size() ;
+btnQuickLaunch.setText("Inicio rápido — Elegir aplicaciones (" + initialQlCount + ")") ;
+btnQuickLaunch.setTextColor(Color.WHITE) ;
+btnQuickLaunch.setTextSize(14.5f) ;
+btnQuickLaunch.setTypeface(null, Typeface.BOLD) ;
+btnQuickLaunch.setGravity(Gravity.CENTER) ;
+btnQuickLaunch.setPadding(dp(14), dp(11), dp(14), dp(11)) ;
+GradientDrawable qlBtnBg = new GradientDrawable() ;
+qlBtnBg.setCornerRadius(dp(12)) ;
+qlBtnBg.setColor(Color.rgb(45, 125, 210)) ;
+btnQuickLaunch.setBackground(qlBtnBg) ;
+LinearLayout.LayoutParams qlBtnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+qlBtnLp.setMargins(0, dp(10), 0, dp(12)) ;
+btnQuickLaunch.setLayoutParams(qlBtnLp) ;
+btnQuickLaunch.setOnClickListener(v -> QuickLaunchHelper.showMultiAppPicker(this, () -> {
+int cnt = QuickLaunchHelper.getSavedComponents(prefs).size() ;
+btnQuickLaunch.setText("Inicio rápido — Elegir aplicaciones (" + cnt + ")") ;
+})) ;
+root.addView(btnQuickLaunch) ;
+
+int savedQlSize = prefs.getInt(Constants.QUICK_LAUNCH_ICON_SIZE, 48) ;
+final TextView labelQlSize = addBoldLabel(root) ;
+labelQlSize.setText("Tamaño de íconos de Inicio rápido (" + savedQlSize + " dp)") ;
+SeekBar seekQlSize = addSeekBar(root, 68) ;
+seekQlSize.setProgress(Math.max(0, Math.min(68, savedQlSize - 28))) ;
+seekQlSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+{
+@Override
+public void onProgressChanged(SeekBar sb, int progress, boolean fromUser)
+{
+int sz = progress + 28 ;
+labelQlSize.setText("Tamaño de íconos de Inicio rápido (" + sz + " dp)") ;
+prefs.edit().putInt(Constants.QUICK_LAUNCH_ICON_SIZE, sz).apply() ;
+}
+@Override public void onStartTrackingTouch(SeekBar sb) { }
+@Override public void onStopTrackingTouch(SeekBar sb) { }
+}) ;
+
+int savedQlRows = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_ROWS, 2))) ;
+final TextView labelQlRows = addBoldLabel(root) ;
+labelQlRows.setText("Número de filas (" + savedQlRows + ")") ;
+SeekBar seekQlRows = addSeekBar(root, 9) ;
+seekQlRows.setProgress(savedQlRows - 1) ;
+seekQlRows.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+{
+@Override
+public void onProgressChanged(SeekBar sb, int progress, boolean fromUser)
+{
+int r = progress + 1 ;
+labelQlRows.setText("Número de filas (" + r + ")") ;
+prefs.edit().putInt(Constants.QUICK_LAUNCH_ROWS, r).apply() ;
+}
+@Override public void onStartTrackingTouch(SeekBar sb) { }
+@Override public void onStopTrackingTouch(SeekBar sb) { }
+}) ;
+
+int savedQlCols = Math.max(1, Math.min(10, prefs.getInt(Constants.QUICK_LAUNCH_COLS, 4))) ;
+final TextView labelQlCols = addBoldLabel(root) ;
+labelQlCols.setText("Número de columnas (" + savedQlCols + ")") ;
+SeekBar seekQlCols = addSeekBar(root, 9) ;
+seekQlCols.setProgress(savedQlCols - 1) ;
+seekQlCols.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
+{
+@Override
+public void onProgressChanged(SeekBar sb, int progress, boolean fromUser)
+{
+int c = progress + 1 ;
+labelQlCols.setText("Número de columnas (" + c + ")") ;
+prefs.edit().putInt(Constants.QUICK_LAUNCH_COLS, c).apply() ;
+}
+@Override public void onStartTrackingTouch(SeekBar sb) { }
+@Override public void onStopTrackingTouch(SeekBar sb) { }
+}) ;
 
 // Gesture Actions Section
 TextView gestureHeader = new TextView(this) ;
