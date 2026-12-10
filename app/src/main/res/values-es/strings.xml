@@ -245,6 +245,7 @@
     <string name="set_swipe_downwards">Deslizar hacia abajo</string>
     <string name="set_no_action">Sin acción</string>
     <string name="set_action_notifications">Abrir notificaciones (barra superior)</string>
+    <string name="set_action_lock_screen">Apagar pantalla (Bloquear)</string>
     <string name="set_action_open_drawer">Mostrar todas las aplicaciones</string>
     <string name="set_action_open_favorites">Mostrar favoritos</string>
 

@@ -907,6 +907,15 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 						}
 					return true ;
 				}
+			if(Constants.ACTION_LOCK_SCREEN.equals(action))
+				{
+					if(!CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN))
+						{
+							Utils.displayLongToast(ActivityMain.this, getString(R.string.accessibility_required_msg)) ;
+							startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) ;
+						}
+					return true ;
+				}
 			if(Constants.ACTION_OPEN_DRAWER.equals(action))
 				{
 					displayDrawer(true) ;

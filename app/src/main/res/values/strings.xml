@@ -245,6 +245,7 @@
     <string name="set_swipe_downwards">Swipe downwards</string>
     <string name="set_no_action">No action</string>
     <string name="set_action_notifications">Open notifications (top bar)</string>
+    <string name="set_action_lock_screen">Turn off screen (Lock)</string>
     <string name="set_action_open_drawer">Show all applications</string>
     <string name="set_action_open_favorites">Show favorites</string>
 

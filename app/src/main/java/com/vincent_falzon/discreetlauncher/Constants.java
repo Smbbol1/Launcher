@@ -88,6 +88,7 @@ public interface Constants
 	String SWIPE_UPWARDS = "swipe_upwards" ;
 	String SWIPE_DOWNWARDS = "swipe_downwards" ;
 	String ACTION_NOTIFICATIONS = "action_notifications" ;
+	String ACTION_LOCK_SCREEN = "action_lock_screen" ;
 	String ACTION_OPEN_DRAWER = "action_open_drawer" ;
 	String ACTION_OPEN_FAVORITES = "action_open_favorites" ;
 	String QUICK_LAUNCH_APPS = "quick_launch_apps" ;
