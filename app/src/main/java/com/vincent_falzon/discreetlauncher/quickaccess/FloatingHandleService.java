@@ -585,11 +585,13 @@ sidebarPanel.addView(scrollView) ;
 
 int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-| WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN ;
+| WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+| WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS ;
 
 sidebarParams = new WindowManager.LayoutParams(
 panelWidthPx, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
-sidebarParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;
+sidebarParams.gravity = Gravity.END | Gravity.TOP ;
+sidebarParams.y = 0 ;
 
 sidebarPanel.setOnTouchListener((v, event) -> {
 if(event.getAction() == MotionEvent.ACTION_OUTSIDE) { hideFavoritesSidebar() ; return true ; }
@@ -598,13 +600,7 @@ return false ;
 
 if(handleContainer != null) handleContainer.setVisibility(View.GONE) ;
 windowManager.addView(sidebarPanel, sidebarParams) ;
-sidebarPanel.post(() -> {
-if(sidebarPanel != null && sidebarPanel.getHeight() > maxPanelHeightPx)
-{
-sidebarParams.height = maxPanelHeightPx ;
-windowManager.updateViewLayout(sidebarPanel, sidebarParams) ;
-}
-}) ;
+
 }
 
 @Override
