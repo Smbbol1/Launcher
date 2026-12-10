@@ -25,6 +25,7 @@ package com.vincent_falzon.discreetlauncher ;
 // Imports
 import android.accessibilityservice.AccessibilityService ;
 import android.annotation.SuppressLint ;
+import android.net.Uri ;
 import android.provider.Settings ;
 import com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService ;
 import android.app.role.RoleManager ;
@@ -231,6 +232,23 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 			{
 				shortcutLegacyListener = new ShortcutLegacyListener() ;
 				ContextCompat.registerReceiver(this, shortcutLegacyListener, shortcutLegacyListener.getFilter(), ContextCompat.RECEIVER_EXPORTED) ;
+			}
+
+		// Request overlay permission automatically on first launch
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !settings.getBoolean("first_run_overlay_asked", false))
+			{
+				settings.edit().putBoolean("first_run_overlay_asked", true).apply() ;
+				if(!Settings.canDrawOverlays(this))
+					{
+						settings.edit().putBoolean("first_run_overlay_pending", true).apply() ;
+						Utils.displayLongToast(this, getString(R.string.floating_permission_required)) ;
+						Intent overlayIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())) ;
+						startActivity(overlayIntent) ;
+					}
+				else
+					{
+						settings.edit().putBoolean(Constants.FLOATING_ENABLED, true).apply() ;
+					}
 			}
 	}
 
@@ -663,6 +681,12 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		// Let the parent actions be performed
 		super.onResume() ;
+		if(settings.getBoolean("first_run_overlay_pending", false))
+			{
+				settings.edit().putBoolean("first_run_overlay_pending", false).apply() ;
+				if(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this))
+					settings.edit().putBoolean(Constants.FLOATING_ENABLED, true).apply() ;
+			}
 		FloatingHandleService.syncServiceState(this) ;
 
 
