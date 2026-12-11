@@ -22,22 +22,25 @@ private static long lastActionTime = 0L ;
 private static CleanUninstallAccessibilityService instance ;
 private final Handler handler = new Handler(Looper.getMainLooper()) ;
 
+public static int lastScreenshotError = 0 ;
 public static void captureScreenBitmap(final java.util.function.Consumer<android.graphics.Bitmap> cb) {
-if(instance == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) { cb.accept(null) ; return ; }
+lastScreenshotError = 0 ;
+if(instance == null) { lastScreenshotError = -1 ; cb.accept(null) ; return ; }
+if(android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) { lastScreenshotError = -2 ; cb.accept(null) ; return ; }
 try {
 instance.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, instance.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
 @Override public void onSuccess(AccessibilityService.ScreenshotResult r) {
 try {
 android.graphics.Bitmap hw = android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace()) ;
-android.graphics.Bitmap sw = (hw != null) ? hw.copy(android.graphics.Bitmap.Config.ARGB_8888, true) : null ;
+android.graphics.Bitmap sw = (hw != null) ? hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false) : null ;
 if(hw != null) hw.recycle() ;
 r.getHardwareBuffer().close() ;
 cb.accept(sw) ;
-} catch(Throwable t) { cb.accept(null) ; }
+} catch(Throwable t) { lastScreenshotError = -3 ; cb.accept(null) ; }
 }
-@Override public void onFailure(int errorCode) { cb.accept(null) ; }
+@Override public void onFailure(int errorCode) { lastScreenshotError = errorCode ; cb.accept(null) ; }
 }) ;
-} catch(Throwable t) { cb.accept(null) ; }
+} catch(Throwable t) { lastScreenshotError = -4 ; cb.accept(null) ; }
 }
 public static boolean triggerGlobalSystemAction(int actionId)
 {

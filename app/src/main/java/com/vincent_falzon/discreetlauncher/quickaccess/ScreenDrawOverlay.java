@@ -1,6 +1,7 @@
 package com.vincent_falzon.discreetlauncher.quickaccess ;
 
 import android.content.Context ;
+import android.content.Intent ;
 import android.content.SharedPreferences ;
 import android.graphics.Bitmap ;
 import android.graphics.Canvas ;
@@ -10,11 +11,14 @@ import android.graphics.Path ;
 import android.graphics.PixelFormat ;
 import android.graphics.PorterDuff ;
 import android.graphics.PorterDuffXfermode ;
+import android.graphics.Rect ;
 import android.graphics.drawable.GradientDrawable ;
+import android.media.MediaScannerConnection ;
 import android.os.Build ;
 import android.os.Environment ;
 import android.os.Handler ;
 import android.os.Looper ;
+import android.provider.Settings ;
 import android.util.TypedValue ;
 import android.view.Gravity ;
 import android.view.MotionEvent ;
@@ -22,7 +26,6 @@ import android.view.View ;
 import android.view.WindowManager ;
 import android.widget.EditText ;
 import android.widget.FrameLayout ;
-import android.widget.HorizontalScrollView ;
 import android.widget.LinearLayout ;
 import android.widget.TextView ;
 import android.widget.Toast ;
@@ -59,68 +62,49 @@ private float currentStrokeDp = 5f ;
 private boolean isEraser = false ;
 
 public static boolean isActive() { return activeInstance != null ; }
+public static void toggle(Context ctx) { if(activeInstance != null) activeInstance.dismiss() ; else new ScreenDrawOverlay(ctx.getApplicationContext()).show() ; }
+public static void setEnabled(Context ctx, boolean enable) { if(enable && activeInstance == null) new ScreenDrawOverlay(ctx.getApplicationContext()).show() ; else if(!enable && activeInstance != null) activeInstance.dismiss() ; }
 
-public static void toggle(Context ctx)
-{
-if(activeInstance != null) activeInstance.dismiss() ;
-else new ScreenDrawOverlay(ctx.getApplicationContext()).show() ;
-}
-
-public static void setEnabled(Context ctx, boolean enable)
-{
-if(enable && activeInstance == null) new ScreenDrawOverlay(ctx.getApplicationContext()).show() ;
-else if(!enable && activeInstance != null) activeInstance.dismiss() ;
-}
-
-private ScreenDrawOverlay(Context ctx)
-{
-this.context = ctx ;
-this.windowManager = (WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE) ;
-}
+private ScreenDrawOverlay(Context ctx) { this.context = ctx ; this.windowManager = (WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE) ; }
 
 public void show()
 {
 if(windowManager == null || activeInstance != null) return ;
+if(!CleanUninstallAccessibilityService.isServiceEnabled(context))
+{
+Toast.makeText(context, "Activa Accesibilidad de Discreet Launcher para capturar pantalla", Toast.LENGTH_LONG).show() ;
+Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) ;
+i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
+context.startActivity(i) ;
+return ;
+}
 activeInstance = this ;
 CleanUninstallAccessibilityService.captureScreenBitmap(bg -> {
-if(bg == null) new Handler(Looper.getMainLooper()).postDelayed(() -> CleanUninstallAccessibilityService.captureScreenBitmap(this::openWithBg), 180L) ;
-else openWithBg(bg) ;
+if(bg != null) openWithBg(bg) ;
+else new Handler(Looper.getMainLooper()).postDelayed(() -> CleanUninstallAccessibilityService.captureScreenBitmap(this::openWithBg), 1050L) ;
 }) ;
 }
+
 private void openWithBg(Bitmap bg)
 {
 if(activeInstance != this || windowManager == null) { if(bg != null) bg.recycle() ; return ; }
 capturedBg = bg ;
-
+if(capturedBg == null) Toast.makeText(context, "Captura no disponible (err " + CleanUninstallAccessibilityService.lastScreenshotError + ")", Toast.LENGTH_SHORT).show() ;
 rootOverlay = new FrameLayout(context) ;
 canvasView = new DrawCanvasView(context) ;
-rootOverlay.addView(canvasView, new FrameLayout.LayoutParams(
-FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) ;
-
+rootOverlay.addView(canvasView, new FrameLayout.LayoutParams(-1, -1)) ;
 toolbar = buildToolbar() ;
-FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT) ;
+FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, -2) ;
 tlp.setMargins(dp(12), dp(64), 0, 0) ;
 rootOverlay.addView(toolbar, tlp) ;
-
-int type = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-: WindowManager.LayoutParams.TYPE_PHONE ;
+int type = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE ;
 int flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL ;
-WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-type, flags, PixelFormat.TRANSLUCENT) ;
-windowManager.addView(rootOverlay, lp) ;
-if(capturedBg == null && !CleanUninstallAccessibilityService.isServiceEnabled(context))
-Toast.makeText(context, "Activa Accesibilidad para capturar pantalla", Toast.LENGTH_LONG).show() ;
+windowManager.addView(rootOverlay, new WindowManager.LayoutParams(-1, -1, type, flags, PixelFormat.TRANSLUCENT)) ;
 }
 
 public void dismiss()
 {
-if(windowManager != null && rootOverlay != null)
-{
-try { windowManager.removeView(rootOverlay) ; } catch(Throwable ignored) { }
-}
+if(windowManager != null && rootOverlay != null) { try { windowManager.removeView(rootOverlay) ; } catch(Throwable ignored) { } }
 if(capturedBg != null && !capturedBg.isRecycled()) capturedBg.recycle() ;
 capturedBg = null ;
 rootOverlay = null ;
@@ -201,6 +185,7 @@ container.addView(extraPanel) ;
 enableDrag(container, btnGear, btnUndo, btnSave, btnExit, btnPen, btnEraser, btnClear, btnFolder) ;
 return container ;
 }
+
 private void enableDrag(final View box, View... handles) {
 final float[] d = new float[4] ;
 final boolean[] mv = new boolean[1] ;
@@ -210,9 +195,8 @@ if(e.getAction() == MotionEvent.ACTION_MOVE) {
 float dx = e.getRawX() - d[0], dy = e.getRawY() - d[1] ;
 if(Math.abs(dx) > 8 || Math.abs(dy) > 8) mv[0] = true ;
 if(mv[0] && rootOverlay != null) {
-float nx = Math.max(0, Math.min(rootOverlay.getWidth() - box.getWidth(), d[2] + dx)) ;
-float ny = Math.max(0, Math.min(rootOverlay.getHeight() - box.getHeight(), d[3] + dy)) ;
-box.setX(nx) ; box.setY(ny) ;
+box.setX(Math.max(0, Math.min(rootOverlay.getWidth() - box.getWidth(), d[2] + dx))) ;
+box.setY(Math.max(0, Math.min(rootOverlay.getHeight() - box.getHeight(), d[3] + dy))) ;
 }
 return mv[0] ;
 }
@@ -222,19 +206,9 @@ return false ;
 box.setOnTouchListener(l) ;
 for(View h : handles) h.setOnTouchListener(l) ;
 }
-private TextView makeVChip(String text, int color) {
-TextView tv = makeChip(text, color) ;
-tv.setGravity(Gravity.CENTER) ;
-LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
-lp.setMargins(0, dp(2), 0, dp(2)) ;
-tv.setLayoutParams(lp) ;
-return tv ;
-}
-private String getSavedRelativeFolder()
-{
-SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context) ;
-return prefs.getString(PREF_SAVE_FOLDER, "Pictures/DiscreetDraw") ;
-}
+
+private TextView makeVChip(String text, int color) { TextView tv = makeChip(text, color) ; tv.setGravity(Gravity.CENTER) ; LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2) ; lp.setMargins(0, dp(2), 0, dp(2)) ; tv.setLayoutParams(lp) ; return tv ; }
+private String getSavedRelativeFolder() { return PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_SAVE_FOLDER, "Pictures/DiscreetDraw") ; }
 
 private void showFolderSelector()
 {
@@ -246,34 +220,28 @@ bg.setColor(Color.rgb(30, 34, 42)) ;
 bg.setCornerRadius(dp(14)) ;
 bg.setStroke(dp(1), Color.WHITE) ;
 modal.setBackground(bg) ;
-
 TextView title = new TextView(context) ;
 title.setText("Carpeta de guardado (/sdcard/...)") ;
 title.setTextColor(Color.WHITE) ;
 title.setTextSize(14f) ;
 title.setPadding(0, 0, 0, dp(8)) ;
 modal.addView(title) ;
-
 final EditText input = new EditText(context) ;
 input.setText(getSavedRelativeFolder()) ;
 input.setTextColor(Color.WHITE) ;
 input.setHintTextColor(Color.GRAY) ;
 input.setSingleLine(true) ;
 modal.addView(input) ;
-
 LinearLayout presets = new LinearLayout(context) ;
 presets.setOrientation(LinearLayout.HORIZONTAL) ;
 presets.setPadding(0, dp(6), 0, dp(8)) ;
-String[] folders = {"Pictures/DiscreetDraw", "Download", "DCIM/Screenshots"} ;
-for(String f : folders)
-{
+for(String f : new String[]{"Pictures/DiscreetDraw", "Download", "DCIM/Screenshots"}) {
 TextView pBtn = makeChip(f, Color.rgb(60, 66, 78)) ;
 pBtn.setTextSize(10f) ;
 pBtn.setOnClickListener(v -> input.setText(f)) ;
 presets.addView(pBtn) ;
 }
 modal.addView(presets) ;
-
 LinearLayout actions = new LinearLayout(context) ;
 actions.setOrientation(LinearLayout.HORIZONTAL) ;
 actions.setGravity(Gravity.END) ;
@@ -290,9 +258,7 @@ rootOverlay.removeView(modal) ;
 actions.addView(cancel) ;
 actions.addView(ok) ;
 modal.addView(actions) ;
-
-FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
-FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT) ;
+FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(-1, -2) ;
 mlp.gravity = Gravity.CENTER ;
 mlp.setMargins(dp(20), 0, dp(20), 0) ;
 rootOverlay.addView(modal, mlp) ;
@@ -301,47 +267,45 @@ rootOverlay.addView(modal, mlp) ;
 private void saveDrawing()
 {
 if(canvasView == null) return ;
+final Bitmap strokesLayer = canvasView.exportPureStrokes() ;
+if(capturedBg != null && !capturedBg.isRecycled()) {
+writeMergedFile(capturedBg, strokesLayer) ;
+} else {
+if(toolbar != null) toolbar.setVisibility(View.INVISIBLE) ;
+new Handler(Looper.getMainLooper()).postDelayed(() -> CleanUninstallAccessibilityService.captureScreenBitmap(freshBg -> {
+if(toolbar != null) toolbar.setVisibility(View.VISIBLE) ;
+writeMergedFile(freshBg, strokesLayer) ;
+if(freshBg != null && !freshBg.isRecycled()) freshBg.recycle() ;
+}), 120L) ;
+}
+}
+
+private void writeMergedFile(Bitmap bgBmp, Bitmap strokesBmp)
+{
 try {
-Bitmap finalBmp = canvasView.exportBitmap() ;
-String rel = getSavedRelativeFolder() ;
-File dir = new File(Environment.getExternalStorageDirectory(), rel) ;
+int w = Math.max(1, strokesBmp.getWidth()), h = Math.max(1, strokesBmp.getHeight()) ;
+Bitmap merged = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) ;
+Canvas c = new Canvas(merged) ;
+if(bgBmp != null && !bgBmp.isRecycled()) c.drawBitmap(bgBmp, null, new Rect(0, 0, w, h), null) ;
+else c.drawColor(Color.BLACK) ;
+c.drawBitmap(strokesBmp, 0, 0, null) ;
+strokesBmp.recycle() ;
+File dir = new File(Environment.getExternalStorageDirectory(), getSavedRelativeFolder()) ;
 if(!dir.exists()) dir.mkdirs() ;
 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) ;
 File out = new File(dir, "nota_" + stamp + ".png") ;
-try(FileOutputStream fos = new FileOutputStream(out)) { finalBmp.compress(Bitmap.CompressFormat.PNG, 100, fos) ; }
-finalBmp.recycle() ;
+try(FileOutputStream fos = new FileOutputStream(out)) { merged.compress(Bitmap.CompressFormat.PNG, 100, fos) ; }
+merged.recycle() ;
+MediaScannerConnection.scanFile(context, new String[]{out.getAbsolutePath()}, new String[]{"image/png"}, null) ;
 Toast.makeText(context, "Guardado: " + out.getAbsolutePath(), Toast.LENGTH_LONG).show() ;
 } catch(Throwable t) {
 Toast.makeText(context, "Error al guardar: " + t.getMessage(), Toast.LENGTH_LONG).show() ;
 }
 }
-private TextView makeChip(String text, int color)
-{
-TextView tv = new TextView(context) ;
-tv.setText(text) ;
-tv.setTextColor(Color.WHITE) ;
-tv.setTextSize(11.5f) ;
-tv.setPadding(dp(9), dp(5), dp(9), dp(5)) ;
-LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
-lp.setMarginEnd(dp(5)) ;
-tv.setLayoutParams(lp) ;
-tintChip(tv, color) ;
-return tv ;
-}
 
-private void tintChip(TextView tv, int color)
-{
-GradientDrawable gd = new GradientDrawable() ;
-gd.setColor(color) ;
-gd.setCornerRadius(dp(12)) ;
-tv.setBackground(gd) ;
-}
-
-private int dp(float v)
-{
-return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.getResources().getDisplayMetrics())) ;
-}
+private TextView makeChip(String text, int color) { TextView tv = new TextView(context) ; tv.setText(text) ; tv.setTextColor(Color.WHITE) ; tv.setTextSize(11.5f) ; tv.setPadding(dp(9), dp(5), dp(9), dp(5)) ; LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2) ; lp.setMarginEnd(dp(5)) ; tv.setLayoutParams(lp) ; tintChip(tv, color) ; return tv ; }
+private void tintChip(TextView tv, int color) { GradientDrawable gd = new GradientDrawable() ; gd.setColor(color) ; gd.setCornerRadius(dp(12)) ; tv.setBackground(gd) ; }
+private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, context.getResources().getDisplayMetrics())) ; }
 
 private class DrawCanvasView extends View
 {
@@ -349,31 +313,24 @@ private final ArrayList<Stroke> strokes = new ArrayList<>() ;
 private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG) ;
 private Path activePath ;
 
-DrawCanvasView(Context c)
+DrawCanvasView(Context c) { super(c) ; setLayerType(LAYER_TYPE_SOFTWARE, null) ; paint.setStyle(Paint.Style.STROKE) ; paint.setStrokeCap(Paint.Cap.ROUND) ; paint.setStrokeJoin(Paint.Join.ROUND) ; }
+void undo() { if(!strokes.isEmpty()) { strokes.remove(strokes.size() - 1) ; invalidate() ; } }
+void clearAll() { strokes.clear() ; invalidate() ; }
+
+private void drawStrokesOnly(Canvas canvas)
 {
-super(c) ;
-setLayerType(LAYER_TYPE_SOFTWARE, null) ;
-paint.setStyle(Paint.Style.STROKE) ;
-paint.setStrokeCap(Paint.Cap.ROUND) ;
-paint.setStrokeJoin(Paint.Join.ROUND) ;
+for(Stroke s : strokes) {
+paint.setStrokeWidth(s.width) ;
+if(s.eraser) { paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR)) ; paint.setColor(Color.TRANSPARENT) ; }
+else { paint.setXfermode(null) ; paint.setColor(s.color) ; }
+canvas.drawPath(s.path, paint) ;
+}
 }
 
-void undo()
-{
-if(!strokes.isEmpty()) { strokes.remove(strokes.size() - 1) ; invalidate() ; }
-}
-
-void clearAll()
-{
-strokes.clear() ;
-invalidate() ;
-}
-
-Bitmap exportBitmap()
+Bitmap exportPureStrokes()
 {
 Bitmap out = Bitmap.createBitmap(Math.max(1, getWidth()), Math.max(1, getHeight()), Bitmap.Config.ARGB_8888) ;
-Canvas c = new Canvas(out) ;
-draw(c) ;
+drawStrokesOnly(new Canvas(out)) ;
 return out ;
 }
 
@@ -381,20 +338,10 @@ return out ;
 public boolean onTouchEvent(MotionEvent e)
 {
 float x = e.getX(), y = e.getY() ;
-switch(e.getAction())
-{
-case MotionEvent.ACTION_DOWN :
-activePath = new Path() ;
-activePath.moveTo(x, y) ;
-strokes.add(new Stroke(activePath, currentColor, dp(currentStrokeDp), isEraser)) ;
-invalidate() ;
-return true ;
-case MotionEvent.ACTION_MOVE :
-if(activePath != null) { activePath.lineTo(x, y) ; invalidate() ; }
-return true ;
-case MotionEvent.ACTION_UP :
-activePath = null ;
-return true ;
+switch(e.getAction()) {
+case MotionEvent.ACTION_DOWN : activePath = new Path() ; activePath.moveTo(x, y) ; strokes.add(new Stroke(activePath, currentColor, dp(currentStrokeDp), isEraser)) ; invalidate() ; return true ;
+case MotionEvent.ACTION_MOVE : if(activePath != null) { activePath.lineTo(x, y) ; invalidate() ; } return true ;
+case MotionEvent.ACTION_UP : activePath = null ; return true ;
 }
 return super.onTouchEvent(e) ;
 }
@@ -403,23 +350,9 @@ return super.onTouchEvent(e) ;
 protected void onDraw(Canvas canvas)
 {
 super.onDraw(canvas) ;
-if(capturedBg != null && !capturedBg.isRecycled()) canvas.drawBitmap(capturedBg, null, new android.graphics.Rect(0, 0, getWidth(), getHeight()), null) ;
+if(capturedBg != null && !capturedBg.isRecycled()) canvas.drawBitmap(capturedBg, null, new Rect(0, 0, getWidth(), getHeight()), null) ;
 int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null) ;
-for(Stroke s : strokes)
-{
-paint.setStrokeWidth(s.width) ;
-if(s.eraser)
-{
-paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR)) ;
-paint.setColor(Color.TRANSPARENT) ;
-}
-else
-{
-paint.setXfermode(null) ;
-paint.setColor(s.color) ;
-}
-canvas.drawPath(s.path, paint) ;
-}
+drawStrokesOnly(canvas) ;
 canvas.restoreToCount(layer) ;
 }
 }
