@@ -36,25 +36,43 @@ public class SplitScreenHelper {
         try { Drawable d2 = pm.getApplicationIcon(prefs.getString(PREF_SPLIT_PKG2, "")) ; d2.setBounds(sz / 2 - h, 3 * sz / 4 - h, sz / 2 + h, 3 * sz / 4 + h) ; d2.draw(c) ; } catch(Throwable t) {}
         return new BitmapDrawable(ctx.getResources(), bmp) ;
     }
-    public static void launchSplitPairCore(Context ctx) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx) ;
-        String p1 = prefs.getString(PREF_SPLIT_PKG1, ""), p2 = prefs.getString(PREF_SPLIT_PKG2, "") ;
-        if(p1.isEmpty() || p2.isEmpty()) { showOverlayConfigDialog(ctx, null) ; return ; }
-        if(!CleanUninstallAccessibilityService.isServiceEnabled(ctx)) {
-            Toast.makeText(ctx, R.string.accessibility_required_msg, Toast.LENGTH_LONG).show() ;
-            Intent a = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) ; a.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ; ctx.startActivity(a) ; return ;
-        }
-        PackageManager pm = ctx.getPackageManager() ;
-        Intent i1 = pm.getLaunchIntentForPackage(p1), i2 = pm.getLaunchIntentForPackage(p2) ;
-        if(i1 == null || i2 == null) { showOverlayConfigDialog(ctx, null) ; return ; }
-        i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) ;
-        i1.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK) ;
-        Handler h = new Handler(Looper.getMainLooper()) ;
-        ctx.startActivity(i2) ;
-        h.postDelayed(() -> { if(!CleanUninstallAccessibilityService.isInSplitScreenMode()) CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN) ; }, 450L) ;
-        h.postDelayed(() -> { try { ctx.startActivity(i1) ; } catch(Throwable t) { i1.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ; ctx.startActivity(i1) ; } }, 1050L) ;
-    }
-    public static void showOverlayConfigDialog(final Context ctx, final Runnable onSaved) {
+    public static void launchSplitPairCore(Context ctx){
+SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(ctx);
+String p1=prefs.getString(PREF_SPLIT_PKG1,""),p2=prefs.getString(PREF_SPLIT_PKG2,"");
+if(p1.isEmpty()||p2.isEmpty()){showOverlayConfigDialog(ctx,null);return;}
+if(!CleanUninstallAccessibilityService.isServiceEnabled(ctx)){Toast.makeText(ctx,R.string.accessibility_required_msg,Toast.LENGTH_LONG).show();Intent a=new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);a.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);ctx.startActivity(a);return;}
+PackageManager pm=ctx.getPackageManager();Intent i1=pm.getLaunchIntentForPackage(p1),i2=pm.getLaunchIntentForPackage(p2);
+if(i1==null||i2==null){showOverlayConfigDialog(ctx,null);return;}
+android.util.DisplayMetrics dm=ctx.getResources().getDisplayMetrics();
+Rect rTop=new Rect(0,0,dm.widthPixels,dm.heightPixels/2),rBot=new Rect(0,dm.heightPixels/2,dm.widthPixels,dm.heightPixels);
+i1.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+Bundle bTop=Build.VERSION.SDK_INT>=24?android.app.ActivityOptions.makeBasic().setLaunchBounds(rTop).toBundle():null;
+ctx.startActivity(i1,bTop);
+Handler h=new Handler(Looper.getMainLooper());
+h.postDelayed(()->CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN),550L);
+h.postDelayed(()->{
+i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT|Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+Bundle bBot=Build.VERSION.SDK_INT>=24?android.app.ActivityOptions.makeBasic().setLaunchBounds(rBot).toBundle():null;
+try{ctx.startActivity(i2,bBot);}catch(Throwable t){ctx.startActivity(i2);}
+h.postDelayed(()->{if(!CleanUninstallAccessibilityService.isInSplitScreenMode())showSplitFallbackPill(ctx,p2,prefs.getString(PREF_SPLIT_NAME2,"App 2"),rBot);},750L);
+},1150L);
+}
+static void showSplitFallbackPill(Context ctx,String pkg2,String name2,Rect rBot){
+WindowManager wm=(WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE);if(wm==null)return;
+float d=ctx.getResources().getDisplayMetrics().density;
+TextView pill=new TextView(ctx);
+pill.setText(new String("Dividir: abrir ")+name2+new String(" abajo"));
+pill.setTextColor(Color.WHITE);pill.setTextSize(12.5f);
+pill.setPadding(Math.round(14*d),Math.round(9*d),Math.round(14*d),Math.round(9*d));
+GradientDrawable gd=new GradientDrawable();gd.setColor(Color.argb(238,30,115,190));gd.setCornerRadius(20*d);gd.setStroke(Math.round(d),Color.WHITE);pill.setBackground(gd);
+WindowManager.LayoutParams lp=new WindowManager.LayoutParams(-2,-2,Build.VERSION.SDK_INT>=26?2038:2002,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
+lp.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;lp.y=Math.round(72*d);
+Handler h=new Handler(Looper.getMainLooper());
+Runnable rm=()->{try{wm.removeView(pill);}catch(Throwable ignored){}};
+pill.setOnClickListener(v->{rm.run();CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_RECENTS);h.postDelayed(()->{Intent it=ctx.getPackageManager().getLaunchIntentForPackage(pkg2);if(it!=null){it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT|Intent.FLAG_ACTIVITY_MULTIPLE_TASK);ctx.startActivity(it);}},450L);});
+wm.addView(pill,lp);h.postDelayed(rm,7000L);
+}
+public static void showOverlayConfigDialog(final Context ctx, final Runnable onSaved) {
         final WindowManager wm = (WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE) ;
         if(wm == null) return ;
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx) ;
