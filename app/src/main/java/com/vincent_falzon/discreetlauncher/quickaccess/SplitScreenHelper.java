@@ -143,7 +143,7 @@ public class SplitScreenHelper {
         dBg.setCornerRadius(16 * d) ;
         delBtn.setBackground(dBg) ;
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) ;
-        blp.marginEnd = p6 ;
+        blp.setMarginEnd(p6) ;
         delBtn.setLayoutParams(blp) ;
         delBtn.setOnClickListener(v -> {
             prefs.edit().remove(PREF_SPLIT_PKG1).remove(PREF_SPLIT_NAME1).remove(PREF_SPLIT_PKG2).remove(PREF_SPLIT_NAME2).apply() ;
