@@ -89,9 +89,8 @@ FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) ;
 
 toolbar = buildToolbar() ;
 FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT) ;
-tlp.gravity = Gravity.TOP ;
-tlp.setMargins(dp(8), dp(28), dp(8), 0) ;
+FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT) ;
+tlp.setMargins(dp(12), dp(64), 0, 0) ;
 rootOverlay.addView(toolbar, tlp) ;
 
 int type = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -119,101 +118,104 @@ private LinearLayout buildToolbar()
 {
 LinearLayout container = new LinearLayout(context) ;
 container.setOrientation(LinearLayout.VERTICAL) ;
-container.setPadding(dp(8), dp(6), dp(8), dp(6)) ;
+container.setPadding(dp(6), dp(6), dp(6), dp(6)) ;
 GradientDrawable bg = new GradientDrawable() ;
-bg.setColor(Color.argb(235, 25, 28, 34)) ;
-bg.setCornerRadius(dp(14)) ;
-bg.setStroke(dp(1), Color.argb(90, 255, 255, 255)) ;
+bg.setColor(Color.argb(238, 25, 28, 34)) ;
+bg.setCornerRadius(dp(16)) ;
+bg.setStroke(dp(1), Color.argb(100, 255, 255, 255)) ;
 container.setBackground(bg) ;
-
-HorizontalScrollView hScroll = new HorizontalScrollView(context) ;
-hScroll.setHorizontalScrollBarEnabled(false) ;
-LinearLayout row = new LinearLayout(context) ;
-row.setOrientation(LinearLayout.HORIZONTAL) ;
-row.setGravity(Gravity.CENTER_VERTICAL) ;
-hScroll.addView(row) ;
-
-final TextView btnPen = makeChip("✏ Lápiz", Color.rgb(45, 125, 210)) ;
-final TextView btnEraser = makeChip("⌫ Borrador", Color.rgb(70, 75, 85)) ;
-btnPen.setOnClickListener(v -> {
-isEraser = false ;
-tintChip(btnPen, Color.rgb(45, 125, 210)) ;
-tintChip(btnEraser, Color.rgb(70, 75, 85)) ;
-}) ;
-btnEraser.setOnClickListener(v -> {
-isEraser = true ;
-tintChip(btnEraser, Color.rgb(45, 125, 210)) ;
-tintChip(btnPen, Color.rgb(70, 75, 85)) ;
-}) ;
-
-TextView btnUndo = makeChip("↩ Anular", Color.rgb(70, 75, 85)) ;
+final LinearLayout extraPanel = new LinearLayout(context) ;
+extraPanel.setOrientation(LinearLayout.VERTICAL) ;
+extraPanel.setVisibility(View.GONE) ;
+final TextView btnGear = makeVChip("\u2699", Color.rgb(60, 66, 78)) ;
+btnGear.setTextSize(15f) ;
+btnGear.setOnClickListener(v -> extraPanel.setVisibility(extraPanel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE)) ;
+TextView btnUndo = makeVChip("\u21a9 Deshacer", Color.rgb(70, 75, 85)) ;
 btnUndo.setOnClickListener(v -> canvasView.undo()) ;
-
-TextView btnClear = makeChip("🗑 Borrar", Color.rgb(70, 75, 85)) ;
-btnClear.setOnClickListener(v -> canvasView.clearAll()) ;
-
-TextView btnFolder = makeChip("📁 Carpeta", Color.rgb(70, 75, 85)) ;
-btnFolder.setOnClickListener(v -> showFolderSelector()) ;
-
-TextView btnSave = makeChip("💾 Guardar", Color.rgb(46, 160, 67)) ;
+TextView btnSave = makeVChip("\ud83d\udcbe Guardar", Color.rgb(46, 160, 67)) ;
 btnSave.setOnClickListener(v -> saveDrawing()) ;
-
-TextView btnExit = makeChip("✕ Salir", Color.rgb(211, 47, 47)) ;
+TextView btnExit = makeVChip("\u2715 Salir", Color.rgb(211, 47, 47)) ;
 btnExit.setOnClickListener(v -> dismiss()) ;
-
-row.addView(btnPen) ;
-row.addView(btnEraser) ;
-row.addView(btnUndo) ;
-row.addView(btnClear) ;
-row.addView(btnFolder) ;
-row.addView(btnSave) ;
-row.addView(btnExit) ;
-container.addView(hScroll) ;
-
-LinearLayout styleRow = new LinearLayout(context) ;
-styleRow.setOrientation(LinearLayout.HORIZONTAL) ;
-styleRow.setGravity(Gravity.CENTER_VERTICAL) ;
-styleRow.setPadding(0, dp(6), 0, 0) ;
-
-int[] colors = {
-Color.rgb(244, 67, 54), Color.rgb(255, 235, 59), Color.rgb(76, 175, 80),
-Color.rgb(33, 150, 243), Color.WHITE, Color.BLACK, Color.rgb(255, 152, 0), Color.rgb(156, 39, 176)
-} ;
-for(int c : colors)
-{
+container.addView(btnGear) ;
+container.addView(btnUndo) ;
+container.addView(btnSave) ;
+container.addView(btnExit) ;
+final TextView btnPen = makeVChip("\u270f L\u00e1piz", Color.rgb(45, 125, 210)) ;
+final TextView btnEraser = makeVChip("\u232b Borrador", Color.rgb(70, 75, 85)) ;
+btnPen.setOnClickListener(v -> { isEraser = false ; tintChip(btnPen, Color.rgb(45, 125, 210)) ; tintChip(btnEraser, Color.rgb(70, 75, 85)) ; }) ;
+btnEraser.setOnClickListener(v -> { isEraser = true ; tintChip(btnEraser, Color.rgb(45, 125, 210)) ; tintChip(btnPen, Color.rgb(70, 75, 85)) ; }) ;
+TextView btnClear = makeVChip("\ud83d\uddd1 Borrar", Color.rgb(70, 75, 85)) ;
+btnClear.setOnClickListener(v -> canvasView.clearAll()) ;
+TextView btnFolder = makeVChip("\ud83d\udcc1 Carpeta", Color.rgb(70, 75, 85)) ;
+btnFolder.setOnClickListener(v -> showFolderSelector()) ;
+extraPanel.addView(btnPen) ;
+extraPanel.addView(btnEraser) ;
+extraPanel.addView(btnClear) ;
+extraPanel.addView(btnFolder) ;
+int[] colors = { Color.rgb(244, 67, 54), Color.rgb(255, 235, 59), Color.rgb(76, 175, 80), Color.rgb(33, 150, 243), Color.WHITE, Color.BLACK, Color.rgb(255, 152, 0), Color.rgb(156, 39, 176) } ;
+for(int r = 0 ; r < 2 ; r++) {
+LinearLayout crow = new LinearLayout(context) ;
+crow.setOrientation(LinearLayout.HORIZONTAL) ;
+crow.setGravity(Gravity.CENTER) ;
+crow.setPadding(0, dp(3), 0, dp(3)) ;
+for(int k = 0 ; k < 4 ; k++) {
+final int c = colors[r * 4 + k] ;
 View dot = new View(context) ;
-LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(22), dp(22)) ;
-dlp.setMarginEnd(dp(6)) ;
+LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(18), dp(18)) ;
+dlp.setMargins(dp(2), 0, dp(2), 0) ;
 dot.setLayoutParams(dlp) ;
 GradientDrawable gd = new GradientDrawable() ;
 gd.setShape(GradientDrawable.OVAL) ;
 gd.setColor(c) ;
 gd.setStroke(dp(1), Color.LTGRAY) ;
 dot.setBackground(gd) ;
-dot.setOnClickListener(v -> {
-currentColor = c ;
-isEraser = false ;
-tintChip(btnPen, Color.rgb(45, 125, 210)) ;
-tintChip(btnEraser, Color.rgb(70, 75, 85)) ;
-}) ;
-styleRow.addView(dot) ;
+dot.setOnClickListener(v -> { currentColor = c ; isEraser = false ; tintChip(btnPen, Color.rgb(45, 125, 210)) ; tintChip(btnEraser, Color.rgb(70, 75, 85)) ; }) ;
+crow.addView(dot) ;
 }
-
+extraPanel.addView(crow) ;
+}
 float[] widths = {3f, 7f, 13f, 22f} ;
 String[] wLabels = {"Fino", "Medio", "Grueso", "Marcador"} ;
-for(int i = 0 ; i < widths.length ; i++)
-{
+for(int i = 0 ; i < widths.length ; i++) {
 final float wVal = widths[i] ;
-TextView wBtn = makeChip(wLabels[i], Color.rgb(55, 60, 70)) ;
-wBtn.setTextSize(10.5f) ;
+TextView wBtn = makeVChip(wLabels[i], Color.rgb(55, 60, 70)) ;
+wBtn.setTextSize(10f) ;
 wBtn.setOnClickListener(v -> currentStrokeDp = wVal) ;
-styleRow.addView(wBtn) ;
+extraPanel.addView(wBtn) ;
 }
-
-container.addView(styleRow) ;
+container.addView(extraPanel) ;
+enableDrag(container, btnGear, btnUndo, btnSave, btnExit, btnPen, btnEraser, btnClear, btnFolder) ;
 return container ;
 }
-
+private void enableDrag(final View box, View... handles) {
+final float[] d = new float[4] ;
+final boolean[] mv = new boolean[1] ;
+View.OnTouchListener l = (v, e) -> {
+if(e.getAction() == MotionEvent.ACTION_DOWN) { d[0] = e.getRawX() ; d[1] = e.getRawY() ; d[2] = box.getX() ; d[3] = box.getY() ; mv[0] = false ; return v == box ; }
+if(e.getAction() == MotionEvent.ACTION_MOVE) {
+float dx = e.getRawX() - d[0], dy = e.getRawY() - d[1] ;
+if(Math.abs(dx) > 8 || Math.abs(dy) > 8) mv[0] = true ;
+if(mv[0] && rootOverlay != null) {
+float nx = Math.max(0, Math.min(rootOverlay.getWidth() - box.getWidth(), d[2] + dx)) ;
+float ny = Math.max(0, Math.min(rootOverlay.getHeight() - box.getHeight(), d[3] + dy)) ;
+box.setX(nx) ; box.setY(ny) ;
+}
+return mv[0] ;
+}
+if(e.getAction() == MotionEvent.ACTION_UP && mv[0]) { mv[0] = false ; return true ; }
+return false ;
+} ;
+box.setOnTouchListener(l) ;
+for(View h : handles) h.setOnTouchListener(l) ;
+}
+private TextView makeVChip(String text, int color) {
+TextView tv = makeChip(text, color) ;
+tv.setGravity(Gravity.CENTER) ;
+LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) ;
+lp.setMargins(0, dp(2), 0, dp(2)) ;
+tv.setLayoutParams(lp) ;
+return tv ;
+}
 private String getSavedRelativeFolder()
 {
 SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context) ;
@@ -284,35 +286,38 @@ rootOverlay.addView(modal, mlp) ;
 
 private void saveDrawing()
 {
-if(canvasView == null) return ;
-toolbar.setVisibility(View.INVISIBLE) ;
+if(canvasView == null || rootOverlay == null) return ;
+rootOverlay.setVisibility(View.INVISIBLE) ;
 new Handler(Looper.getMainLooper()).postDelayed(() -> {
-try
-{
-Bitmap bmp = canvasView.exportBitmap() ;
+CleanUninstallAccessibilityService.captureScreenBitmap(bg -> {
+if(rootOverlay != null) rootOverlay.setVisibility(View.VISIBLE) ;
+try {
+Bitmap strokesBmp = canvasView.exportBitmap() ;
+Bitmap finalBmp ;
+if(bg != null) {
+finalBmp = bg ;
+Canvas c = new Canvas(finalBmp) ;
+c.drawBitmap(strokesBmp, null, new android.graphics.Rect(0, 0, finalBmp.getWidth(), finalBmp.getHeight()), null) ;
+strokesBmp.recycle() ;
+} else {
+finalBmp = strokesBmp ;
+if(!CleanUninstallAccessibilityService.isServiceEnabled(context))
+Toast.makeText(context, "Activa Accesibilidad para capturar el fondo", Toast.LENGTH_LONG).show() ;
+}
 String rel = getSavedRelativeFolder() ;
 File dir = new File(Environment.getExternalStorageDirectory(), rel) ;
 if(!dir.exists()) dir.mkdirs() ;
 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) ;
 File out = new File(dir, "nota_" + stamp + ".png") ;
-try(FileOutputStream fos = new FileOutputStream(out))
-{
-bmp.compress(Bitmap.CompressFormat.PNG, 100, fos) ;
-}
-bmp.recycle() ;
+try(FileOutputStream fos = new FileOutputStream(out)) { finalBmp.compress(Bitmap.CompressFormat.PNG, 100, fos) ; }
+finalBmp.recycle() ;
 Toast.makeText(context, "Guardado en: " + out.getAbsolutePath(), Toast.LENGTH_LONG).show() ;
-}
-catch(Throwable t)
-{
+} catch(Throwable t) {
 Toast.makeText(context, "Error al guardar: " + t.getMessage(), Toast.LENGTH_LONG).show() ;
 }
-finally
-{
-if(toolbar != null) toolbar.setVisibility(View.VISIBLE) ;
+}) ;
+}, 90L) ;
 }
-}, 80L) ;
-}
-
 private TextView makeChip(String text, int color)
 {
 TextView tv = new TextView(context) ;
