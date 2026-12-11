@@ -450,9 +450,7 @@ btnCustomTools.setTextColor(active ? Color.rgb(76, 175, 80) : Color.WHITE) ;
 syncPenUI.run() ;
 penSwitch.setOnClickListener(v -> {
 boolean nextState = !ScreenDrawOverlay.isActive() ;
-ScreenDrawOverlay.setEnabled(this, nextState) ;
-syncPenUI.run() ;
-if(nextState) hideFavoritesSidebar() ;
+if(nextState){hideFavoritesSidebar();gestureHandler.postDelayed(()->ScreenDrawOverlay.setEnabled(this,true),150L);}else{ScreenDrawOverlay.setEnabled(this,false);syncPenUI.run();}
 }) ;
 penRow.addView(penSwitch) ;
 toolsTabPanel.addView(penRow) ;

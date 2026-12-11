@@ -53,6 +53,7 @@ private final WindowManager windowManager ;
 private FrameLayout rootOverlay ;
 private DrawCanvasView canvasView ;
 private LinearLayout toolbar ;
+private Bitmap capturedBg ;
 private int currentColor = Color.rgb(244, 67, 54) ;
 private float currentStrokeDp = 5f ;
 private boolean isEraser = false ;
@@ -81,6 +82,15 @@ public void show()
 {
 if(windowManager == null || activeInstance != null) return ;
 activeInstance = this ;
+CleanUninstallAccessibilityService.captureScreenBitmap(bg -> {
+if(bg == null) new Handler(Looper.getMainLooper()).postDelayed(() -> CleanUninstallAccessibilityService.captureScreenBitmap(this::openWithBg), 180L) ;
+else openWithBg(bg) ;
+}) ;
+}
+private void openWithBg(Bitmap bg)
+{
+if(activeInstance != this || windowManager == null) { if(bg != null) bg.recycle() ; return ; }
+capturedBg = bg ;
 
 rootOverlay = new FrameLayout(context) ;
 canvasView = new DrawCanvasView(context) ;
@@ -101,6 +111,8 @@ WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
 type, flags, PixelFormat.TRANSLUCENT) ;
 windowManager.addView(rootOverlay, lp) ;
+if(capturedBg == null && !CleanUninstallAccessibilityService.isServiceEnabled(context))
+Toast.makeText(context, "Activa Accesibilidad para capturar pantalla", Toast.LENGTH_LONG).show() ;
 }
 
 public void dismiss()
@@ -109,6 +121,8 @@ if(windowManager != null && rootOverlay != null)
 {
 try { windowManager.removeView(rootOverlay) ; } catch(Throwable ignored) { }
 }
+if(capturedBg != null && !capturedBg.isRecycled()) capturedBg.recycle() ;
+capturedBg = null ;
 rootOverlay = null ;
 canvasView = null ;
 activeInstance = null ;
@@ -286,24 +300,9 @@ rootOverlay.addView(modal, mlp) ;
 
 private void saveDrawing()
 {
-if(canvasView == null || rootOverlay == null) return ;
-rootOverlay.setVisibility(View.INVISIBLE) ;
-new Handler(Looper.getMainLooper()).postDelayed(() -> {
-CleanUninstallAccessibilityService.captureScreenBitmap(bg -> {
-if(rootOverlay != null) rootOverlay.setVisibility(View.VISIBLE) ;
+if(canvasView == null) return ;
 try {
-Bitmap strokesBmp = canvasView.exportBitmap() ;
-Bitmap finalBmp ;
-if(bg != null) {
-finalBmp = bg ;
-Canvas c = new Canvas(finalBmp) ;
-c.drawBitmap(strokesBmp, null, new android.graphics.Rect(0, 0, finalBmp.getWidth(), finalBmp.getHeight()), null) ;
-strokesBmp.recycle() ;
-} else {
-finalBmp = strokesBmp ;
-if(!CleanUninstallAccessibilityService.isServiceEnabled(context))
-Toast.makeText(context, "Activa Accesibilidad para capturar el fondo", Toast.LENGTH_LONG).show() ;
-}
+Bitmap finalBmp = canvasView.exportBitmap() ;
 String rel = getSavedRelativeFolder() ;
 File dir = new File(Environment.getExternalStorageDirectory(), rel) ;
 if(!dir.exists()) dir.mkdirs() ;
@@ -311,12 +310,10 @@ String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Dat
 File out = new File(dir, "nota_" + stamp + ".png") ;
 try(FileOutputStream fos = new FileOutputStream(out)) { finalBmp.compress(Bitmap.CompressFormat.PNG, 100, fos) ; }
 finalBmp.recycle() ;
-Toast.makeText(context, "Guardado en: " + out.getAbsolutePath(), Toast.LENGTH_LONG).show() ;
+Toast.makeText(context, "Guardado: " + out.getAbsolutePath(), Toast.LENGTH_LONG).show() ;
 } catch(Throwable t) {
 Toast.makeText(context, "Error al guardar: " + t.getMessage(), Toast.LENGTH_LONG).show() ;
 }
-}) ;
-}, 90L) ;
 }
 private TextView makeChip(String text, int color)
 {
@@ -406,6 +403,8 @@ return super.onTouchEvent(e) ;
 protected void onDraw(Canvas canvas)
 {
 super.onDraw(canvas) ;
+if(capturedBg != null && !capturedBg.isRecycled()) canvas.drawBitmap(capturedBg, null, new android.graphics.Rect(0, 0, getWidth(), getHeight()), null) ;
+int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null) ;
 for(Stroke s : strokes)
 {
 paint.setStrokeWidth(s.width) ;
@@ -421,6 +420,7 @@ paint.setColor(s.color) ;
 }
 canvas.drawPath(s.path, paint) ;
 }
+canvas.restoreToCount(layer) ;
 }
 }
 }
