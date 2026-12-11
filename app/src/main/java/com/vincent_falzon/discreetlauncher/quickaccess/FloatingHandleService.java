@@ -456,8 +456,10 @@ if(nextState) hideFavoritesSidebar() ;
 }) ;
 penRow.addView(penSwitch) ;
 toolsTabPanel.addView(penRow) ;
+LinearLayout lockRow=new LinearLayout(this);lockRow.setGravity(Gravity.CENTER_VERTICAL);lockRow.setPadding(0,dpToPx(8),0,0);TextView lockLbl=new TextView(this);lockLbl.setText(new String(Character.toChars(0x1F512))+new String(" Bloquear pantalla"));lockLbl.setTextColor(Color.WHITE);lockLbl.setTextSize(13f);lockLbl.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));lockRow.addView(lockLbl);
+TextView lockSw=new TextView(this);lockSw.setTextColor(Color.WHITE);lockSw.setTextSize(11f);lockSw.setPadding(dpToPx(12),dpToPx(4),dpToPx(12),dpToPx(4));Runnable syncLk=()->{boolean lk=TouchLockOverlay.isActive();lockSw.setText(lk?new String("ON"):new String("OFF"));GradientDrawable g=new GradientDrawable();g.setCornerRadius(dpToPx(14));g.setColor(lk?Color.rgb(46,160,67):Color.rgb(75,80,90));lockSw.setBackground(g);btnCustomTools.setTextColor((ScreenDrawOverlay.isActive()||lk)?Color.rgb(76,175,80):Color.WHITE);};syncLk.run();lockSw.setOnClickListener(v->{boolean nx=!TouchLockOverlay.isActive();TouchLockOverlay.setEnabled(this,nx);syncLk.run();if(nx)hideFavoritesSidebar();});lockRow.addView(lockSw);toolsTabPanel.addView(lockRow);
 btnCustomTools.setOnClickListener(v -> {
-syncPenUI.run() ;
+syncPenUI.run();syncLk.run();
 toolsTabPanel.setVisibility(toolsTabPanel.getVisibility() == View.GONE ? View.VISIBLE : View.GONE) ;
 }) ;
 header.addView(btnSettings) ;
