@@ -16,16 +16,15 @@ public class AppNotificationBadgeService extends NotificationListenerService
 private static final Map<String, Integer> COUNTS = new ConcurrentHashMap<>() ;
 private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper()) ;
 private static Runnable onUpdateCallback ;
-
+private static AppNotificationBadgeService instance ;
 public static void setOnUpdateCallback(Runnable cb) { onUpdateCallback = cb ; }
-
+public static void refreshNow() { if(instance != null) instance.refreshAllCounts() ; }
 public static int getBadgeCount(String pkg)
 {
 if(pkg == null || pkg.isEmpty()) return 0 ;
 Integer c = COUNTS.get(pkg) ;
 return (c != null) ? c : 0 ;
 }
-
 public static boolean isListenerEnabled(Context context)
 {
 String flat = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners") ;
@@ -38,33 +37,44 @@ return flat.contains(cn.flattenToString()) || flat.contains(cn.flattenToShortStr
 public void onListenerConnected()
 {
 super.onListenerConnected() ;
+instance = this ;
 refreshAllCounts() ;
 }
-
+@Override
+public void onDestroy()
+{
+instance = null ;
+super.onDestroy() ;
+}
 @Override
 public void onNotificationPosted(StatusBarNotification sbn) { refreshAllCounts() ; }
-
 @Override
 public void onNotificationRemoved(StatusBarNotification sbn) { refreshAllCounts() ; }
-
 private void refreshAllCounts()
 {
 try
 {
 StatusBarNotification[] active = getActiveNotifications() ;
-Map<String, Integer> next = new ConcurrentHashMap<>() ;
+Map<String, Integer> nonSum = new ConcurrentHashMap<>() ;
+Map<String, Integer> sumOnly = new ConcurrentHashMap<>() ;
 if(active != null)
 {
 for(StatusBarNotification sbn : active)
 {
 if(sbn == null || sbn.getNotification() == null) continue ;
-if((sbn.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue ;
 String pkg = sbn.getPackageName() ;
 if(pkg == null || pkg.equals(getPackageName())) continue ;
-Integer prev = next.get(pkg) ;
-next.put(pkg, (prev == null ? 0 : prev) + 1) ;
+int flags = sbn.getNotification().flags ;
+if((flags & Notification.FLAG_ONGOING_EVENT) != 0) continue ;
+boolean isSum = (flags & Notification.FLAG_GROUP_SUMMARY) != 0 ;
+int num = Math.max(1, sbn.getNotification().number) ;
+Map<String, Integer> target = isSum ? sumOnly : nonSum ;
+Integer prev = target.get(pkg) ;
+target.put(pkg, (prev == null ? 0 : prev) + num) ;
 }
 }
+Map<String, Integer> next = new ConcurrentHashMap<>(sumOnly) ;
+next.putAll(nonSum) ;
 COUNTS.clear() ;
 COUNTS.putAll(next) ;
 if(onUpdateCallback != null) MAIN_HANDLER.post(onUpdateCallback) ;

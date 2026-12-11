@@ -66,6 +66,7 @@ import com.vincent_falzon.discreetlauncher.quickaccess.FirstRunPermissionsDialog
 import android.widget.LinearLayout ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
 import com.vincent_falzon.discreetlauncher.quickaccess.QuickLaunchHelper ;
+import com.vincent_falzon.discreetlauncher.quickaccess.AppNotificationBadgeService ;
 
 /**
  * Main activity managing the home screen and app drawer.
@@ -611,6 +612,8 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		favoritesAdapter.notifyDataSetChanged() ;
 		drawerAdapter.notifyDataSetChanged() ;
 		LinearLayout qlContainer = findViewById(R.id.quick_launch_container) ;
+		AppNotificationBadgeService.setOnUpdateCallback(() -> QuickLaunchHelper.renderOnHome(this, qlContainer)) ;
+		AppNotificationBadgeService.refreshNow() ;
 		QuickLaunchHelper.renderOnHome(this, qlContainer) ;
 		adapters_update_needed = false ;
 	}
