@@ -164,8 +164,8 @@ public class Application
 			Intent targetIntent = (activityIntent.resolveActivity(apkManager) != null) ? activityIntent : packageIntent ;
 			targetIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) ;
 			if(com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.isInSplitScreenMode()) {
-				com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.triggerGlobalSystemAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN) ;
-				new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> com.vincent_falzon.discreetlauncher.quickaccess.SplitScreenHelper.launchFullScreenFront(context, targetIntent), 240L) ;
+				com.vincent_falzon.discreetlauncher.quickaccess.CleanUninstallAccessibilityService.triggerGlobalSystemAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME) ;
+				new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> com.vincent_falzon.discreetlauncher.quickaccess.SplitScreenHelper.launchFullScreenFront(context, targetIntent), 220L) ;
 			} else {
 				context.startActivity(targetIntent) ;
 			}

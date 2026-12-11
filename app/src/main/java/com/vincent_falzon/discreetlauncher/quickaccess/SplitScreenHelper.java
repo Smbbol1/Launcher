@@ -39,7 +39,7 @@ public class SplitScreenHelper {
     public static void launchFullScreenFront(Context ctx, Intent it) {
         android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics() ;
         Rect full = new Rect(0, 0, dm.widthPixels, dm.heightPixels) ;
-        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) ;
+        it.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) ;
         Bundle b = Build.VERSION.SDK_INT >= 24 ? android.app.ActivityOptions.makeBasic().setLaunchBounds(full).toBundle() : null ;
         try { ctx.startActivity(it, b) ; } catch(Throwable t) { ctx.startActivity(it) ; }
     }
