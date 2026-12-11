@@ -74,7 +74,7 @@ if(w == null) continue ;
 if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER) hasDivider = true ;
 else if(w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) appCount++ ;
 }
-return hasDivider || appCount >= 2 ;
+return hasDivider ;
 }
 catch(Throwable ignored) { }
 return false ;
