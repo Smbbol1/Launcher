@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <!-- Required for floating edge handle -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.FLASHLIGHT"/>
     <uses-permission android:name="android.permission.CAMERA"/>
 
@@ -128,6 +128,6 @@
             </intent-filter>
         </activity>
 
-    </application>
+    <service android:name=".quickaccess.PencilCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/><activity android:name=".quickaccess.PencilCaptureActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@style/AppThemeTransparent"/><activity android:name=".quickaccess.PencilDrawingActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/></application>
 
 </manifest>

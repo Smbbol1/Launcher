@@ -406,7 +406,7 @@ btnClose.setOnClickListener(v -> hideFavoritesSidebar()) ;
 
 final TextView btnCustomTools = new TextView(this) ;
 btnCustomTools.setText("❖") ;
-btnCustomTools.setTextColor(ScreenDrawOverlay.isActive() ? Color.rgb(76, 175, 80) : Color.WHITE) ;
+btnCustomTools.setTextColor(PencilDrawingActivity.isActive() ? Color.rgb(76, 175, 80) : Color.WHITE) ;
 btnCustomTools.setTextSize(17) ;
 btnCustomTools.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2)) ;
 final LinearLayout toolsTabPanel = new LinearLayout(this) ;
@@ -438,7 +438,7 @@ penSwitch.setTextSize(11f) ;
 penSwitch.setGravity(Gravity.CENTER) ;
 penSwitch.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4)) ;
 Runnable syncPenUI = () -> {
-boolean active = ScreenDrawOverlay.isActive() ;
+boolean active = PencilDrawingActivity.isActive() ;
 penSwitch.setText(active ? "ON" : "OFF") ;
 GradientDrawable swBg = new GradientDrawable() ;
 swBg.setCornerRadius(dpToPx(14)) ;
@@ -449,13 +449,13 @@ btnCustomTools.setTextColor(active ? Color.rgb(76, 175, 80) : Color.WHITE) ;
 } ;
 syncPenUI.run() ;
 penSwitch.setOnClickListener(v -> {
-boolean nextState = !ScreenDrawOverlay.isActive() ;
-if(nextState){hideFavoritesSidebar();gestureHandler.postDelayed(()->ScreenDrawOverlay.setEnabled(this,true),150L);}else{ScreenDrawOverlay.setEnabled(this,false);syncPenUI.run();}
+boolean nextState = !PencilDrawingActivity.isActive() ;
+if(nextState){hideFavoritesSidebar();gestureHandler.postDelayed(()->startActivity(new Intent(this,PencilCaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)),150L);}else{;syncPenUI.run();}
 }) ;
 penRow.addView(penSwitch) ;
 toolsTabPanel.addView(penRow) ;
 LinearLayout lockRow=new LinearLayout(this);lockRow.setGravity(Gravity.CENTER_VERTICAL);lockRow.setPadding(0,dpToPx(8),0,0);TextView lockLbl=new TextView(this);lockLbl.setText(new String(Character.toChars(0x1F512))+new String(" Bloquear pantalla"));lockLbl.setTextColor(Color.WHITE);lockLbl.setTextSize(13f);lockLbl.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));lockRow.addView(lockLbl);
-TextView lockSw=new TextView(this);lockSw.setTextColor(Color.WHITE);lockSw.setTextSize(11f);lockSw.setPadding(dpToPx(12),dpToPx(4),dpToPx(12),dpToPx(4));Runnable syncLk=()->{boolean lk=TouchLockOverlay.isActive();lockSw.setText(lk?new String("ON"):new String("OFF"));GradientDrawable g=new GradientDrawable();g.setCornerRadius(dpToPx(14));g.setColor(lk?Color.rgb(46,160,67):Color.rgb(75,80,90));lockSw.setBackground(g);btnCustomTools.setTextColor((ScreenDrawOverlay.isActive()||lk)?Color.rgb(76,175,80):Color.WHITE);};syncLk.run();lockSw.setOnClickListener(v->{boolean nx=!TouchLockOverlay.isActive();TouchLockOverlay.setEnabled(this,nx);syncLk.run();if(nx)hideFavoritesSidebar();});lockRow.addView(lockSw);toolsTabPanel.addView(lockRow);
+TextView lockSw=new TextView(this);lockSw.setTextColor(Color.WHITE);lockSw.setTextSize(11f);lockSw.setPadding(dpToPx(12),dpToPx(4),dpToPx(12),dpToPx(4));Runnable syncLk=()->{boolean lk=TouchLockOverlay.isActive();lockSw.setText(lk?new String("ON"):new String("OFF"));GradientDrawable g=new GradientDrawable();g.setCornerRadius(dpToPx(14));g.setColor(lk?Color.rgb(46,160,67):Color.rgb(75,80,90));lockSw.setBackground(g);btnCustomTools.setTextColor((PencilDrawingActivity.isActive()||lk)?Color.rgb(76,175,80):Color.WHITE);};syncLk.run();lockSw.setOnClickListener(v->{boolean nx=!TouchLockOverlay.isActive();TouchLockOverlay.setEnabled(this,nx);syncLk.run();if(nx)hideFavoritesSidebar();});lockRow.addView(lockSw);toolsTabPanel.addView(lockRow);
 btnCustomTools.setOnClickListener(v -> {
 syncPenUI.run();syncLk.run();
 toolsTabPanel.setVisibility(toolsTabPanel.getVisibility() == View.GONE ? View.VISIBLE : View.GONE) ;
