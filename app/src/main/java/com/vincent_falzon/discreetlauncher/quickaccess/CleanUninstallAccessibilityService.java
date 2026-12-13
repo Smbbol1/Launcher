@@ -34,6 +34,7 @@ try{instance.takeScreenshot(0,instance.getMainExecutor(),new AccessibilityServic
 @Override public void onSuccess(AccessibilityService.ScreenshotResult r){try{android.graphics.Bitmap hw=android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(),r.getColorSpace());android.graphics.Bitmap sw=hw!=null?hw.copy(android.graphics.Bitmap.Config.ARGB_8888,false):null;if(hw!=null)hw.recycle();r.getHardwareBuffer().close();busy=false;lastMs=android.os.SystemClock.uptimeMillis();cb.accept(sw);}catch(Throwable x){busy=false;lastScreenshotError=-3;cb.accept(null);}}
 @Override public void onFailure(int e){busy=false;lastMs=android.os.SystemClock.uptimeMillis();if(e==-4&&t>0&&instance!=null)instance.handler.postDelayed(()->cap(cb,t-1),1200L);else{lastScreenshotError=e;cb.accept(null);}}
 });}catch(Throwable x){busy=false;lastScreenshotError=-4;cb.accept(null);}},w);}
+public static boolean triggerForwardOrUndoBack(){if(instance==null)return false;try{AccessibilityNodeInfo r=instance.getRootInActiveWindow();if(r!=null&&instance.clickNodeByText(r,new String[]{"adelante","forward","ir adelante","go forward"}))return true;}catch(Throwable ignored){}return false;}
 public static boolean triggerGlobalSystemAction(int actionId)
 {
 if(instance == null) return false ;
