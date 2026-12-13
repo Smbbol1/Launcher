@@ -118,11 +118,12 @@ public class QuickLaunchHelper
 		btnClearAll.setTypeface(null, Typeface.BOLD) ;
 		btnClearAll.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 6), dp(activity, 6)) ;
 		topTools.addView(btnClearAll) ;
+final int[] qlCols={3};TextView ct=new TextView(activity);ct.setText("Cols:");topTools.addView(ct);android.widget.Spinner sp=new android.widget.Spinner(activity);sp.setAdapter(new android.widget.ArrayAdapter<>(activity,android.R.layout.simple_spinner_dropdown_item,new String[]{"1","2","3","4","5"}));sp.setSelection(2);topTools.addView(sp);
 		container.addView(topTools) ;
 
 		ScrollView scroll = new ScrollView(activity) ;
 		final GridLayout listLayout = new GridLayout(activity) ;
-		listLayout.setColumnCount(3) ;
+		listLayout.setColumnCount(qlCols[0]) ;
 		scroll.addView(listLayout) ;
 		container.addView(scroll) ;
 
@@ -134,40 +135,7 @@ public class QuickLaunchHelper
 					String name = app.getDisplayName() ;
 					if(!query.isEmpty() && !name.toLowerCase(Locale.getDefault()).contains(query)) continue ;
 
-					final String comp = app.getComponentInfo() ;
-LinearLayout row = new LinearLayout(activity) ;
-row.setOrientation(LinearLayout.VERTICAL) ;
-row.setGravity(Gravity.CENTER_HORIZONTAL) ;
-row.setPadding(dp(activity, 3), dp(activity, 6), dp(activity, 3), dp(activity, 4)) ;
-GridLayout.LayoutParams rlp = new GridLayout.LayoutParams() ;
-rlp.width = 0 ;
-rlp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f) ;
-row.setLayoutParams(rlp) ;
-ImageView iv = new ImageView(activity) ;
-int iconPx = dp(activity, 40) ;
-iv.setLayoutParams(new LinearLayout.LayoutParams(iconPx, iconPx)) ;
-Drawable d = app.getIcon() ;
-if(d != null) iv.setImageDrawable(d) ;
-row.addView(iv) ;
-TextView tv = new TextView(activity) ;
-tv.setText(name) ;
-tv.setTextSize(12f) ;
-tv.setGravity(Gravity.CENTER) ;
-tv.setMaxLines(2) ;
-tv.setMinLines(2) ;
-tv.setEllipsize(TextUtils.TruncateAt.END) ;
-tv.setPadding(dp(activity, 2), dp(activity, 3), dp(activity, 2), 0) ;
-tv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
-row.addView(tv) ;
-final CheckBox cb = new CheckBox(activity) ;
-cb.setChecked(checkedSet.contains(comp)) ;
-cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
-if(isChecked) checkedSet.add(comp) ;
-else checkedSet.remove(comp) ;
-btnClearAll.setText("Limpiar (" + checkedSet.size() + ")") ;
-}) ;
-row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
-row.addView(cb) ;
+					final String comp=app.getComponentInfo();listLayout.setColumnCount(qlCols[0]);LinearLayout row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(activity,3),dp(activity,5),dp(activity,1),dp(activity,5));GridLayout.LayoutParams rlp=new GridLayout.LayoutParams();rlp.width=0;rlp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);row.setLayoutParams(rlp);LinearLayout left=new LinearLayout(activity);left.setOrientation(1);left.setGravity(1);left.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));int iconPx=dp(activity,qlCols[0]>=4?30:38);ImageView iv=new ImageView(activity);iv.setLayoutParams(new LinearLayout.LayoutParams(iconPx,iconPx));if(app.getIcon()!=null)iv.setImageDrawable(app.getIcon());left.addView(iv);TextView tv=new TextView(activity);tv.setText(name);tv.setTextSize(qlCols[0]>=4?10f:11.5f);tv.setGravity(1);tv.setMaxLines(1);tv.setEllipsize(TextUtils.TruncateAt.END);left.addView(tv);row.addView(left);final CheckBox cb=new CheckBox(activity);cb.setChecked(checkedSet.contains(comp));cb.setOnCheckedChangeListener((bw,chk)->{if(chk)checkedSet.add(comp);else checkedSet.remove(comp);btnClearAll.setText("Limpiar ("+checkedSet.size()+")");});row.setOnClickListener(v->cb.setChecked(!cb.isChecked()));row.addView(cb);
 listLayout.addView(row) ;
 				}
 		} ;
@@ -175,7 +143,7 @@ listLayout.addView(row) ;
 		searchBox.addTextChangedListener(new TextWatcher()
 		{
 			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { rebuildRows.run() ; }
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) { sp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a2,View v,int pos,long id){qlCols[0]=pos+1;rebuildRows.run();}public void onNothingSelected(android.widget.AdapterView<?> a2){}});rebuildRows.run() ; }
 			@Override public void afterTextChanged(Editable s) { }
 		}) ;
 

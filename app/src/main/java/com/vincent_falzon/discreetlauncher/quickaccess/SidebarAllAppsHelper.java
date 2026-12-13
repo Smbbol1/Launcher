@@ -5,7 +5,7 @@ static int cols=4,mode=0;static final HashSet<String> sel=new HashSet<>();
 static int dp(Context c,int v){return Math.round(TypedValue.applyDimension(1,v,c.getResources().getDisplayMetrics()));}
 public static void render(Context ctx,LinearLayout host,Runnable onClose,Runnable onBack){
 sel.clear();host.removeAllViews();SharedPreferences pr=PreferenceManager.getDefaultSharedPreferences(ctx);
-LinearLayout top=new LinearLayout(ctx);top.setGravity(16);
+LinearLayout top=new LinearLayout(ctx);top.setGravity(16);top.setPadding(0,dp(ctx,26),0,dp(ctx,4));
 TextView bk=btn(ctx,"<",0,v->onBack.run()),ct=new TextView(ctx),cl=btn(ctx,"X",0,v->onClose.run());
 ct.setText("Columnas:");ct.setTextColor(-3355444);ct.setTextSize(11.5f);
 Spinner sp=new Spinner(ctx);ArrayAdapter<String> ad=new ArrayAdapter<>(ctx,android.R.layout.simple_spinner_item,new String[]{"1","2","3","4","5"});ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);sp.setAdapter(ad);sp.setSelection(cols-1);
@@ -16,7 +16,7 @@ host.addView(sr);host.addView(sc);host.addView(bot);
 Runnable rb=new Runnable(){public void run(){
 sr.removeAllViews();sr.addView(pill(ctx,"A-Z",mode==0,v->{mode=0;run();}));sr.addView(pill(ctx,"Recientes",mode==1,v->{mode=1;run();}));sr.addView(pill(ctx,"Poco usadas",mode==2,v->{mode=2;chkU(ctx);run();}));
 List<Application> apps=sort(ctx,mode);gr.removeAllViews();gr.setColumnCount(cols);
-int pw=dp(ctx,Math.max(200,pr.getInt(Constants.FLOATING_PANEL_WIDTH_DP,250))),cw=Math.max(dp(ctx,40),(pw-dp(ctx,14))/cols),ic=Math.max(dp(ctx,24),Math.min(dp(ctx,46),cw-dp(ctx,10)));
+int ic=dp(ctx,Math.max(28,Math.min(52,pr.getInt(Constants.FLOATING_ICON_SIZE_DP,40)))),cw=ic+dp(ctx,16),pw=Math.min(ctx.getResources().getDisplayMetrics().widthPixels-dp(ctx,12),Math.max(dp(ctx,150),(cw*cols)+dp(ctx,16)));if(host.getLayoutParams() instanceof WindowManager.LayoutParams){WindowManager.LayoutParams wp=(WindowManager.LayoutParams)host.getLayoutParams();if(wp.width!=pw){wp.width=pw;((WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE)).updateViewLayout(host,wp);}}
 for(Application a:apps){
 String c=a.getComponentInfo();boolean s=sel.contains(c);
 LinearLayout cell=new LinearLayout(ctx);cell.setOrientation(1);cell.setGravity(1);cell.setPadding(2,dp(ctx,5),2,dp(ctx,5));GridLayout.LayoutParams gl=new GridLayout.LayoutParams();gl.width=cw;cell.setLayoutParams(gl);

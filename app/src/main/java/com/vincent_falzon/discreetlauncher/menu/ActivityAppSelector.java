@@ -44,6 +44,7 @@ private final ArrayList<Application> allApps = new ArrayList<>() ;
 private final ArrayList<Application> filteredApps = new ArrayList<>() ;
 private final HashSet<String> selectedComponents = new HashSet<>() ;
 private AppSelectorAdapter adapter ;
+private int numCols = 3 ;
 private TextView btnUninstall ;
 private TextView btnAddFavorites ;
 
@@ -66,7 +67,7 @@ EditText searchBox = new EditText(this) ;
 searchBox.setHint(android.R.string.search_go) ;
 searchBox.setSingleLine(true) ;
 searchBox.setPadding(dp(14), dp(12), dp(14), dp(12)) ;
-root.addView(searchBox) ;
+LinearLayout topBar=new LinearLayout(this);topBar.setGravity(Gravity.CENTER_VERTICAL);searchBox.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));topBar.addView(searchBox);TextView ct=new TextView(this);ct.setText("Cols:");topBar.addView(ct);android.widget.Spinner sp=new android.widget.Spinner(this);sp.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"1","2","3","4","5"}));sp.setSelection(2);topBar.addView(sp);root.addView(topBar);
 
 GridView listView = new GridView(this) ;
 listView.setNumColumns(3) ;
@@ -94,6 +95,7 @@ setContentView(root) ;
 loadApplications() ;
 adapter = new AppSelectorAdapter() ;
 listView.setAdapter(adapter) ;
+sp.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a2,View v,int pos,long id){numCols=pos+1;listView.setNumColumns(numCols);adapter.notifyDataSetChanged();}public void onNothingSelected(android.widget.AdapterView<?> a2){}});
 updateBottomButtons() ;
 
 searchBox.addTextChangedListener(new TextWatcher()
@@ -240,29 +242,7 @@ private class AppSelectorAdapter extends BaseAdapter
 public View getView(int position, View convertView, ViewGroup parent)
 {
 Application app = filteredApps.get(position) ;
-LinearLayout row = new LinearLayout(ActivityAppSelector.this) ;
-row.setOrientation(LinearLayout.VERTICAL) ;
-row.setGravity(Gravity.CENTER_HORIZONTAL) ;
-row.setPadding(dp(4), dp(8), dp(4), dp(6)) ;
-ImageView icon = new ImageView(ActivityAppSelector.this) ;
-Drawable d = app.getIcon() ;
-if(d != null && d.getConstantState() != null) icon.setImageDrawable(d.getConstantState().newDrawable(getResources()).mutate()) ;
-else if(d != null) icon.setImageDrawable(d) ;
-row.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44))) ;
-TextView label = new TextView(ActivityAppSelector.this) ;
-label.setText(app.getDisplayName()) ;
-label.setTextSize(12.5f) ;
-label.setGravity(Gravity.CENTER) ;
-label.setMaxLines(2) ;
-label.setMinLines(2) ;
-label.setEllipsize(android.text.TextUtils.TruncateAt.END) ;
-label.setPadding(dp(2), dp(4), dp(2), 0) ;
-row.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
-CheckBox checkBox = new CheckBox(ActivityAppSelector.this) ;
-checkBox.setChecked(selectedComponents.contains(app.getComponentInfo())) ;
-checkBox.setFocusable(false) ;
-checkBox.setClickable(false) ;
-row.addView(checkBox) ;
+LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),dp(6),dp(2),dp(6));LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.setGravity(1);left.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));int ic=dp(numCols>=4?32:40);ImageView icon=new ImageView(this);if(app.getIcon()!=null)icon.setImageDrawable(app.getIcon());left.addView(icon,new LinearLayout.LayoutParams(ic,ic));TextView label=new TextView(this);label.setText(app.getDisplayName());label.setTextSize(numCols>=4?10.5f:12f);label.setGravity(1);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);left.addView(label);row.addView(left);CheckBox checkBox=new CheckBox(this);checkBox.setChecked(selectedComponents.contains(app.getComponentInfo()));checkBox.setFocusable(false);checkBox.setClickable(false);row.addView(checkBox);
 row.setOnClickListener(v -> {
 String info = app.getComponentInfo() ;
 if(selectedComponents.contains(info)) selectedComponents.remove(info) ;
