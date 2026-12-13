@@ -19,7 +19,7 @@ public class CleanUninstallAccessibilityService extends AccessibilityService
 private static final ArrayList<String> uninstallQueue = new ArrayList<>() ;
 private static int currentStep = 0 ;
 private static long lastActionTime = 0L ;
-private static CleanUninstallAccessibilityService instance ;
+private static CleanUninstallAccessibilityService instance ; private static String lastAppPkg = null ;
 private final Handler handler = new Handler(Looper.getMainLooper()) ;
 
 public static int lastScreenshotError=0;private static long lastMs=0L;private static boolean busy=false;
@@ -34,7 +34,7 @@ try{instance.takeScreenshot(0,instance.getMainExecutor(),new AccessibilityServic
 @Override public void onSuccess(AccessibilityService.ScreenshotResult r){try{android.graphics.Bitmap hw=android.graphics.Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(),r.getColorSpace());android.graphics.Bitmap sw=hw!=null?hw.copy(android.graphics.Bitmap.Config.ARGB_8888,false):null;if(hw!=null)hw.recycle();r.getHardwareBuffer().close();busy=false;lastMs=android.os.SystemClock.uptimeMillis();cb.accept(sw);}catch(Throwable x){busy=false;lastScreenshotError=-3;cb.accept(null);}}
 @Override public void onFailure(int e){busy=false;lastMs=android.os.SystemClock.uptimeMillis();if(e==-4&&t>0&&instance!=null)instance.handler.postDelayed(()->cap(cb,t-1),1200L);else{lastScreenshotError=e;cb.accept(null);}}
 });}catch(Throwable x){busy=false;lastScreenshotError=-4;cb.accept(null);}},w);}
-public static boolean triggerForwardOrUndoBack(){if(instance==null)return false;try{AccessibilityNodeInfo r=instance.getRootInActiveWindow();if(r!=null&&instance.clickNodeByText(r,new String[]{"adelante","forward","ir adelante","go forward"}))return true;}catch(Throwable ignored){}return false;}
+public static boolean triggerForwardOrUndoBack(Context c){if(instance==null)return false;try{AccessibilityNodeInfo r=instance.getRootInActiveWindow();if(r!=null){if(instance.clickNodeByText(r,new String[]{"adelante","forward","ir adelante","go forward","página siguiente","siguiente","next"}))return true;CharSequence cur=r.getPackageName();if(lastAppPkg!=null&&(cur==null||!lastAppPkg.equals(cur.toString()))){Intent li=c.getPackageManager().getLaunchIntentForPackage(lastAppPkg);if(li!=null){li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);c.startActivity(li);return true;}}}}catch(Throwable ignored){}instance.performGlobalAction(GLOBAL_ACTION_RECENTS);instance.handler.postDelayed(()->instance.performGlobalAction(GLOBAL_ACTION_RECENTS),650L);return true;}
 public static boolean triggerGlobalSystemAction(int actionId)
 {
 if(instance == null) return false ;
@@ -155,6 +155,7 @@ public void onInterrupt() { }
 @Override
 public void onAccessibilityEvent(AccessibilityEvent event)
 {
+if(event!=null&&event.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&event.getPackageName()!=null){String ep=event.getPackageName().toString();if(!ep.equals(getPackageName())&&!ep.startsWith("com.android.systemui")&&!ep.contains("inputmethod"))lastAppPkg=ep;}
 if(uninstallQueue.isEmpty() || currentStep == 0) return ;
 long now = System.currentTimeMillis() ;
 if(now - lastActionTime < 550L) return ;
