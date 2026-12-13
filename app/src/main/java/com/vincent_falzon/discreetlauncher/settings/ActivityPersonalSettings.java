@@ -294,7 +294,7 @@ zoneRow.addView(tab) ;
 }
 updatePillRow(zoneTabs, 0) ;
 
-gestureCardsContainer = new LinearLayout(this) ;
+TextView wq=addBoldLabel(root);wq.setText("Calidad captura interna (WebP)");TextView wqb=buildPillButton(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(prefs.getInt("webp_screenshot_quality",85)));wqb.setTextColor(Color.rgb(66,165,245));wqb.setOnClickListener(v->askWebpQuality(wqb));root.addView(wqb);TextView wq=addBoldLabel(root);wq.setText("Calidad captura interna (WebP)");TextView wqb=buildPillButton(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(prefs.getInt("webp_screenshot_quality",85)));wqb.setTextColor(Color.rgb(66,165,245));wqb.setOnClickListener(v->askWebpQuality(wqb));root.addView(wqb);gestureCardsContainer = new LinearLayout(this) ;
 gestureCardsContainer.setOrientation(LinearLayout.VERTICAL) ;
 root.addView(gestureCardsContainer) ;
 rebuildGestureCards() ;
@@ -400,6 +400,7 @@ seekMultiTapMs.setOnSeekBarChangeListener(seekListener) ;
 catch(Throwable t) { logAndShowCrash(t) ; }
 }
 
+private void askWebpQuality(TextView b){int[] qs={100,90,85,70};String[] ls={"100% - Sin perdida","90% - Alta calidad","85% - Equilibrada (Recomendado)","70% - Ahorro maximo"};new AlertDialog.Builder(this).setTitle("Calidad captura WebP").setItems(ls,(d,w)->{prefs.edit().putInt("webp_screenshot_quality",qs[w]).apply();b.setText(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(qs[w]));}).show();}
 private void rebuildGestureCards()
 {
 if(gestureCardsContainer == null) return ;

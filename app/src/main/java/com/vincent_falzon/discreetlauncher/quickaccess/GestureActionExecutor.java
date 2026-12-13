@@ -32,7 +32,7 @@ public static final String[] ACTION_KEYS = {
 "media_play_pause",
 "media_next",
 "media_prev",
-"screenshot",
+"screenshot","screenshot_webp",
 "notifications",
 "quick_settings",
 "home",
@@ -57,7 +57,7 @@ public static final String[] ACTION_LABELS_ES = {
 "Reproducir/pausar medios",
 "Siguiente pista",
 "Pista anterior",
-"Captura de pantalla",
+"Captura de pantalla","Captura de pantalla interna (WebP)",
 "Abrir notificaciones / barra superior",
 "Abrir Ajustes rápidos",
 "Inicio (ocultar apps abiertas)",
@@ -147,6 +147,7 @@ break ;
 case "media_prev" :
 sendMediaKey(ctx, KeyEvent.KEYCODE_MEDIA_PREVIOUS) ;
 break ;
+case "screenshot_webp" : WebpScreenshotHelper.capture(ctx) ; break ;
 case "screenshot" :
 if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
 runAccessibilityAction(ctx, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) ;

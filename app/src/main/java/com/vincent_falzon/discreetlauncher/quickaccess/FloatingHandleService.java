@@ -43,7 +43,7 @@ import java.util.Collections ;
 
 public class FloatingHandleService extends Service
 {
-private WindowManager windowManager ;
+private WindowManager windowManager ;private static FloatingHandleService activeInst;
 private FrameLayout handleContainer ;
 private LinearLayout lineContainer ;
 private View topSegView, midSegView, botSegView ;
@@ -68,7 +68,7 @@ private Runnable pendingTapRunnable ;
 @Override
 public void onCreate()
 {
-super.onCreate() ;
+super.onCreate() ;activeInst=this;
 windowManager = (WindowManager)getSystemService(WINDOW_SERVICE) ;
 touchSlop = ViewConfiguration.get(this).getScaledTouchSlop() ;
 createOrUpdateHandle() ;
@@ -356,7 +356,7 @@ favorites = fallbackList.getFavorites() ;
 
 sidebarPanel = new LinearLayout(this) ;
 sidebarPanel.setOrientation(LinearLayout.VERTICAL) ;
-sidebarPanel.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), dpToPx(10)) ;
+int sbH=dpToPx(28);int rid=getResources().getIdentifier("status_bar_height","dimen","android");if(rid>0)sbH=Math.max(sbH,getResources().getDimensionPixelSize(rid));sidebarPanel.setPadding(dpToPx(6),sbH+dpToPx(6),dpToPx(6),dpToPx(10));
 
 GradientDrawable bg = new GradientDrawable() ;
 bg.setColor(Color.argb(232, 24, 26, 31)) ;
@@ -660,7 +660,7 @@ grid.addView(item) ;
 scrollView.addView(grid) ;
 sidebarPanel.addView(scrollView) ;
 
-int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
 | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS ;
@@ -668,7 +668,7 @@ int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 sidebarParams = new WindowManager.LayoutParams(
 panelWidthPx, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
 sidebarParams.gravity = Gravity.END | Gravity.TOP ;
-sidebarParams.y = 0 ;
+sidebarParams.y = 0 ;if(Build.VERSION.SDK_INT>=28)sidebarParams.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
 
 sidebarPanel.setOnTouchListener((v, event) -> {
 if(event.getAction() == MotionEvent.ACTION_OUTSIDE) { hideFavoritesSidebar() ; return true ; }
@@ -689,7 +689,7 @@ if(windowManager != null && handleContainer != null)
 windowManager.removeView(handleContainer) ;
 handleContainer = null ;
 }
-super.onDestroy() ;
+activeInst=null;super.onDestroy() ;public static void setHandleVisible(boolean v){if(activeInst!=null&&activeInst.handleContainer!=null)activeInst.handleContainer.setVisibility(v?0:4);}
 }
 
 private TextView createTopActionBtn(String label, int textColor)
