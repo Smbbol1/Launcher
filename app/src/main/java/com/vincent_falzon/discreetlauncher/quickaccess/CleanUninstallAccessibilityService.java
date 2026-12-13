@@ -23,7 +23,7 @@ private static CleanUninstallAccessibilityService instance ;
 private final Handler handler = new Handler(Looper.getMainLooper()) ;
 
 public static int lastScreenshotError=0;private static long lastMs=0L;private static boolean busy=false;
-public static void captureScreenBitmap(final java.util.function.Consumer<android.graphics.Bitmap> cb){cap(cb,2);}
+public static void captureScreenBitmap(final java.util.function.Consumer<android.graphics.Bitmap> cb){cap(cb,0);}
 private static void cap(final java.util.function.Consumer<android.graphics.Bitmap> cb,final int t){
 if(busy){lastScreenshotError=-4;cb.accept(null);return;}lastScreenshotError=0;
 if(instance==null){lastScreenshotError=-1;cb.accept(null);return;}
