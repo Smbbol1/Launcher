@@ -28,48 +28,8 @@ android
         }
     }
 
-    signingConfigs
-    {
-        fixedSign
-        {
-            def ksFile = file("keystore.jks")
-            def sp = System.getenv("STORE_PASSWORD")
-            def ka = System.getenv("KEY_ALIAS")
-            def kp = System.getenv("KEY_PASSWORD")
-            if (ksFile.exists() && ksFile.length() > 0 && sp != null && !sp.isEmpty() && ka != null && !ka.isEmpty() && kp != null && !kp.isEmpty()) {
-                storeFile ksFile
-                storePassword sp
-                keyAlias ka
-                keyPassword kp
-            }
-        }
-    }
-
-    buildTypes
-    {
-        debug
-        {
-            def ksFile = file("keystore.jks")
-            def sp = System.getenv("STORE_PASSWORD")
-            def ka = System.getenv("KEY_ALIAS")
-            def kp = System.getenv("KEY_PASSWORD")
-            if (ksFile.exists() && ksFile.length() > 0 && sp != null && !sp.isEmpty() && ka != null && !ka.isEmpty() && kp != null && !kp.isEmpty()) {
-                signingConfig signingConfigs.fixedSign
-            }
-            // Allow usage of the version name in XML
-            resValue "string", "app_version", "${defaultConfig.versionName}.dbg"
-        }
-        release
-        {
-            // Enable code shrinking, obfuscation and optimization to lower APK size
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-
-            // Allow usage of the version name in XML
-            resValue "string", "app_version", "${defaultConfig.versionName}"
-        }
-    }
-
+    signingConfigs { fixedSign { def ep=System.getenv("APP_KEYSTORE_PATH"); def sp=System.getenv("APP_KEYSTORE_PASSWORD"); def ka=System.getenv("APP_KEY_ALIAS"); def kp=System.getenv("APP_KEY_PASSWORD"); if(ep!=null&&!ep.trim().isEmpty()&&file(ep.trim()).exists()&&file(ep.trim()).length()>0&&sp!=null&&ka!=null&&kp!=null){ storeFile file(ep.trim()); storePassword sp.trim(); keyAlias ka.trim(); keyPassword kp.trim() } } }
+    buildTypes { debug { if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign; resValue "string","app_version","${defaultConfig.versionName}.dbg" } release { if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign; minifyEnabled true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro"; resValue "string","app_version","${defaultConfig.versionName}" } }
     buildFeatures
     {
         // Allow usage of BuildConfig.DEBUG in logging methods of Utils.java
