@@ -294,7 +294,7 @@ zoneRow.addView(tab) ;
 }
 updatePillRow(zoneTabs, 0) ;
 
-TextView wq=addBoldLabel(root);wq.setText("Calidad captura interna (WebP)");TextView wqb=buildPillButton(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(prefs.getInt("webp_screenshot_quality",85)));wqb.setTextColor(Color.rgb(66,165,245));wqb.setOnClickListener(v->askWebpQuality(wqb));root.addView(wqb);TextView wq=addBoldLabel(root);wq.setText("Calidad captura interna (WebP)");TextView wqb=buildPillButton(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(prefs.getInt("webp_screenshot_quality",85)));wqb.setTextColor(Color.rgb(66,165,245));wqb.setOnClickListener(v->askWebpQuality(wqb));root.addView(wqb);gestureCardsContainer = new LinearLayout(this) ;
+TextView wq=addBoldLabel(root);wq.setText("Calidad captura interna (WebP)");TextView wqb=buildPillButton(com.vincent_falzon.discreetlauncher.quickaccess.WebpScreenshotHelper.getQualityLabel(prefs.getInt("webp_screenshot_quality",85)));wqb.setTextColor(Color.rgb(66,165,245));wqb.setOnClickListener(v->askWebpQuality(wqb));root.addView(wqb);gestureCardsContainer = new LinearLayout(this) ;
 gestureCardsContainer.setOrientation(LinearLayout.VERTICAL) ;
 root.addView(gestureCardsContainer) ;
 rebuildGestureCards() ;
