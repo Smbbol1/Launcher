@@ -128,6 +128,6 @@
             </intent-filter>
         </activity>
 
-    <service android:name=".quickaccess.PencilCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/><activity android:name=".quickaccess.WebpCaptureActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@style/AppThemeTransparent"/><activity android:name=".quickaccess.PencilCaptureActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@style/AppThemeTransparent"/><activity android:name=".quickaccess.PencilDrawingActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/></application>
+    <service android:name=".quickaccess.PencilCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/><activity android:name=".quickaccess.WebpCaptureActivity" android:taskAffinity="" android:excludeFromRecents="true" android:exported="false" android:theme="@style/AppThemeTransparent"/><activity android:name=".quickaccess.PencilCaptureActivity" android:taskAffinity="" android:excludeFromRecents="true" android:exported="false" android:theme="@style/AppThemeTransparent"/><activity android:name=".quickaccess.PencilDrawingActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/></application>
 
 </manifest>
