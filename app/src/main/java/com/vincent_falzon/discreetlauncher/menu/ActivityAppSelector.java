@@ -18,7 +18,7 @@ import android.widget.CheckBox ;
 import android.widget.EditText ;
 import android.widget.ImageView ;
 import android.widget.LinearLayout ;
-import android.widget.ListView ;
+import android.widget.GridView ;
 import android.widget.TextView ;
 import android.widget.Toast ;
 import androidx.appcompat.app.AlertDialog ;
@@ -68,7 +68,8 @@ searchBox.setSingleLine(true) ;
 searchBox.setPadding(dp(14), dp(12), dp(14), dp(12)) ;
 root.addView(searchBox) ;
 
-ListView listView = new ListView(this) ;
+GridView listView = new GridView(this) ;
+listView.setNumColumns(3) ;
 listView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)) ;
 root.addView(listView) ;
 
@@ -240,29 +241,28 @@ public View getView(int position, View convertView, ViewGroup parent)
 {
 Application app = filteredApps.get(position) ;
 LinearLayout row = new LinearLayout(ActivityAppSelector.this) ;
-row.setOrientation(LinearLayout.HORIZONTAL) ;
-row.setGravity(Gravity.CENTER_VERTICAL) ;
-row.setPadding(dp(12), dp(10), dp(12), dp(10)) ;
-
+row.setOrientation(LinearLayout.VERTICAL) ;
+row.setGravity(Gravity.CENTER_HORIZONTAL) ;
+row.setPadding(dp(4), dp(8), dp(4), dp(6)) ;
 ImageView icon = new ImageView(ActivityAppSelector.this) ;
-LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(40), dp(40)) ;
-iconLp.setMarginEnd(dp(12)) ;
 Drawable d = app.getIcon() ;
 if(d != null && d.getConstantState() != null) icon.setImageDrawable(d.getConstantState().newDrawable(getResources()).mutate()) ;
 else if(d != null) icon.setImageDrawable(d) ;
-row.addView(icon, iconLp) ;
-
+row.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44))) ;
 TextView label = new TextView(ActivityAppSelector.this) ;
 label.setText(app.getDisplayName()) ;
-label.setTextSize(15) ;
-row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) ;
-
+label.setTextSize(12.5f) ;
+label.setGravity(Gravity.CENTER) ;
+label.setMaxLines(2) ;
+label.setMinLines(2) ;
+label.setEllipsize(android.text.TextUtils.TruncateAt.END) ;
+label.setPadding(dp(2), dp(4), dp(2), 0) ;
+row.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
 CheckBox checkBox = new CheckBox(ActivityAppSelector.this) ;
 checkBox.setChecked(selectedComponents.contains(app.getComponentInfo())) ;
 checkBox.setFocusable(false) ;
 checkBox.setClickable(false) ;
 row.addView(checkBox) ;
-
 row.setOnClickListener(v -> {
 String info = app.getComponentInfo() ;
 if(selectedComponents.contains(info)) selectedComponents.remove(info) ;

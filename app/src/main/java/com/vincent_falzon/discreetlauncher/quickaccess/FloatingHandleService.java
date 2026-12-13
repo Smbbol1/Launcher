@@ -463,6 +463,7 @@ toolsTabPanel.setVisibility(toolsTabPanel.getVisibility() == View.GONE ? View.VI
 header.addView(btnSettings) ;
 header.addView(btnLauncherMenu) ;
 header.addView(btnCustomTools) ;
+TextView bAll=new TextView(this);bAll.setText("[+]");bAll.setTextColor(-1);bAll.setTextSize(15);bAll.setPadding(dpToPx(6),2,dpToPx(6),2);bAll.setOnClickListener(v->{sidebarParams.width=Math.max(dpToPx(250),Math.round(getResources().getDisplayMetrics().widthPixels*0.74f));windowManager.updateViewLayout(sidebarPanel,sidebarParams);SidebarAllAppsHelper.render(this,sidebarPanel,()->hideFavoritesSidebar(),()->showFavoritesSidebar());});header.addView(bAll);
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;

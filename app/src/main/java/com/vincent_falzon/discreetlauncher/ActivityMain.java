@@ -45,6 +45,9 @@ import androidx.appcompat.content.res.AppCompatResources ;
 import androidx.core.content.ContextCompat ;
 import androidx.core.graphics.drawable.DrawableCompat ;
 import androidx.core.view.GestureDetectorCompat ;
+import android.graphics.Color ;
+import androidx.core.view.ViewCompat ;
+import androidx.core.view.WindowInsetsCompat ;
 import androidx.preference.PreferenceManager ;
 import androidx.recyclerview.widget.GridLayoutManager ;
 import androidx.recyclerview.widget.RecyclerView ;
@@ -145,6 +148,12 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		reverse_interface = settings.getBoolean(Constants.REVERSE_INTERFACE, false) ;
 		if(reverse_interface) setContentView(R.layout.activity_main_reverse) ;
 			else setContentView(R.layout.activity_main) ;
+		View rootV = findViewById(android.R.id.content) ;
+		ViewCompat.setOnApplyWindowInsetsListener(rootV, (v, insets) -> {
+			androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars()) ;
+			v.setPadding(sb.left, sb.top, sb.right, sb.bottom) ;
+			return insets ;
+		}) ;
 
 		// Initializations related to the interface
 		dialogMenu = new DialogMenu(this) ;
@@ -457,7 +466,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 
 				// If the option is selected, make the status bar fully transparent
 				if(settings.getBoolean(Constants.TRANSPARENT_STATUS_BAR, true))
-						getWindow().setStatusBarColor(ContextCompat.getColor(this, R.color.transparent)) ;
+						getWindow().setStatusBarColor(Color.BLACK) ;
 					else getWindow().setStatusBarColor(Utils.getColor(settings, Constants.BACKGROUND_COLOR_FAVORITES, Constants.COLOR_FOR_OVERLAY)) ;
 
 				// Make the navigation bar transparent
@@ -508,7 +517,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 
 				// If the option is selected, make the status bar fully transparent
 				if(settings.getBoolean(Constants.TRANSPARENT_STATUS_BAR, true))
-						getWindow().setStatusBarColor(ContextCompat.getColor(this, R.color.transparent)) ;
+						getWindow().setStatusBarColor(Color.BLACK) ;
 					else getWindow().setStatusBarColor(favorites_background_color) ;
 
 				// Make the navigation bar transparent, unless in reverse interface with favorites always shown

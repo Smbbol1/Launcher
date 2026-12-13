@@ -121,8 +121,8 @@ public class QuickLaunchHelper
 		container.addView(topTools) ;
 
 		ScrollView scroll = new ScrollView(activity) ;
-		final LinearLayout listLayout = new LinearLayout(activity) ;
-		listLayout.setOrientation(LinearLayout.VERTICAL) ;
+		final GridLayout listLayout = new GridLayout(activity) ;
+		listLayout.setColumnCount(3) ;
 		scroll.addView(listLayout) ;
 		container.addView(scroll) ;
 
@@ -135,40 +135,40 @@ public class QuickLaunchHelper
 					if(!query.isEmpty() && !name.toLowerCase(Locale.getDefault()).contains(query)) continue ;
 
 					final String comp = app.getComponentInfo() ;
-					LinearLayout row = new LinearLayout(activity) ;
-					row.setOrientation(LinearLayout.HORIZONTAL) ;
-					row.setGravity(Gravity.CENTER_VERTICAL) ;
-					row.setPadding(dp(activity, 4), dp(activity, 6), dp(activity, 4), dp(activity, 6)) ;
-
-					ImageView iv = new ImageView(activity) ;
-					int iconPx = dp(activity, 34) ;
-					LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(iconPx, iconPx) ;
-					ilp.setMarginEnd(dp(activity, 10)) ;
-					iv.setLayoutParams(ilp) ;
-					Drawable d = app.getIcon() ;
-					if(d != null) iv.setImageDrawable(d) ;
-					row.addView(iv) ;
-
-					TextView tv = new TextView(activity) ;
-					tv.setText(name) ;
-					tv.setTextSize(14.5f) ;
-					tv.setMaxLines(1) ;
-					tv.setEllipsize(TextUtils.TruncateAt.END) ;
-					LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) ;
-					tv.setLayoutParams(tlp) ;
-					row.addView(tv) ;
-
-					final CheckBox cb = new CheckBox(activity) ;
-					cb.setChecked(checkedSet.contains(comp)) ;
-					cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
-						if(isChecked) checkedSet.add(comp) ;
-							else checkedSet.remove(comp) ;
-						btnClearAll.setText("Limpiar (" + checkedSet.size() + ")") ;
-					}) ;
-					row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
-					row.addView(cb) ;
-
-					listLayout.addView(row) ;
+LinearLayout row = new LinearLayout(activity) ;
+row.setOrientation(LinearLayout.VERTICAL) ;
+row.setGravity(Gravity.CENTER_HORIZONTAL) ;
+row.setPadding(dp(activity, 3), dp(activity, 6), dp(activity, 3), dp(activity, 4)) ;
+GridLayout.LayoutParams rlp = new GridLayout.LayoutParams() ;
+rlp.width = 0 ;
+rlp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f) ;
+row.setLayoutParams(rlp) ;
+ImageView iv = new ImageView(activity) ;
+int iconPx = dp(activity, 40) ;
+iv.setLayoutParams(new LinearLayout.LayoutParams(iconPx, iconPx)) ;
+Drawable d = app.getIcon() ;
+if(d != null) iv.setImageDrawable(d) ;
+row.addView(iv) ;
+TextView tv = new TextView(activity) ;
+tv.setText(name) ;
+tv.setTextSize(12f) ;
+tv.setGravity(Gravity.CENTER) ;
+tv.setMaxLines(2) ;
+tv.setMinLines(2) ;
+tv.setEllipsize(TextUtils.TruncateAt.END) ;
+tv.setPadding(dp(activity, 2), dp(activity, 3), dp(activity, 2), 0) ;
+tv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) ;
+row.addView(tv) ;
+final CheckBox cb = new CheckBox(activity) ;
+cb.setChecked(checkedSet.contains(comp)) ;
+cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+if(isChecked) checkedSet.add(comp) ;
+else checkedSet.remove(comp) ;
+btnClearAll.setText("Limpiar (" + checkedSet.size() + ")") ;
+}) ;
+row.setOnClickListener(v -> cb.setChecked(!cb.isChecked())) ;
+row.addView(cb) ;
+listLayout.addView(row) ;
 				}
 		} ;
 
