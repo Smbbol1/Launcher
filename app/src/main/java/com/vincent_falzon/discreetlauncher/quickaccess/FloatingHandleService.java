@@ -450,7 +450,7 @@ btnCustomTools.setTextColor(active ? Color.rgb(76, 175, 80) : Color.WHITE) ;
 syncPenUI.run() ;
 penSwitch.setOnClickListener(v -> {
 boolean nextState = !PencilDrawingActivity.isActive() ;
-if(nextState){hideFavoritesSidebar();gestureHandler.postDelayed(()->startActivity(new Intent(this,PencilCaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)),150L);}else{;syncPenUI.run();}
+if(nextState){hideFavoritesSidebar();PencilCaptureActivity.launch(this);}else{;syncPenUI.run();}
 }) ;
 penRow.addView(penSwitch) ;
 toolsTabPanel.addView(penRow) ;
