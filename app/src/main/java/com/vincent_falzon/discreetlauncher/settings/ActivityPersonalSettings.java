@@ -52,7 +52,7 @@ public class ActivityPersonalSettings extends AppCompatActivity
 private static final int REQUEST_OVERLAY_PERMISSION = 4010 ;
 
 private SharedPreferences prefs ;
-private SwitchCompat switchEnabled, switchLocked ;
+private SwitchCompat switchEnabled, switchLocked, switchBackBtn ; private TextView btnBackColor ;
 private SeekBar seekWidth, seekHeight, seekSensitivity, seekOpacity, seekPanelWidth ;
 private SeekBar seekTopPct, seekMidPct, seekBotPct, seekMultiTapMs ;
 private TextView labelWidth, labelHeight, labelSensitivity, labelOpacity, labelPanelWidth ;
@@ -104,6 +104,13 @@ root.addView(switchLocked) ;
 
 TextView helpLocked = addSubText(root, getString(R.string.floating_lock_help)) ;
 helpLocked.setPadding(0, dp(4), 0, dp(16)) ;
+switchBackBtn = new SwitchCompat(this) ; switchBackBtn.setText("Botón atrás") ; switchBackBtn.setTextSize(16) ; switchBackBtn.setTypeface(null, Typeface.BOLD) ; root.addView(switchBackBtn) ;
+addSubText(root, "Muestra un botón flotante con flecha a la izquierda (<) arrastrable a cualquier lugar; se ilumina 2s al tocarlo.") ;
+btnBackColor = addColorButton(root, Constants.FLOATING_BACK_COLOR, Color.rgb(45, 125, 210)) ;
+int savedBackSz = Math.max(28, Math.min(80, prefs.getInt(Constants.FLOATING_BACK_SIZE_DP, 44))) ;
+final TextView labelBackSz = addBoldLabel(root) ; labelBackSz.setText("Tamaño de la flecha Atrás (" + savedBackSz + " dp)") ;
+SeekBar seekBackSz = addSeekBar(root, 52) ; seekBackSz.setProgress(savedBackSz - 28) ;
+seekBackSz.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { @Override public void onProgressChanged(SeekBar sb, int prog, boolean u) { int sz = prog + 28 ; labelBackSz.setText("Tamaño de la flecha Atrás (" + sz + " dp)") ; prefs.edit().putInt(Constants.FLOATING_BACK_SIZE_DP, sz).apply() ; if(prefs.getBoolean(Constants.FLOATING_BACK_ENABLED, false)) com.vincent_falzon.discreetlauncher.quickaccess.FloatingBackButtonService.syncServiceState(ActivityPersonalSettings.this) ; } @Override public void onStartTrackingTouch(SeekBar sb) { } @Override public void onStopTrackingTouch(SeekBar sb) { } }) ;
 labelIconSize = addBoldLabel(root) ;
 seekIconSize = addSeekBar(root, 44) ;
 
@@ -138,7 +145,7 @@ btn.setLayoutParams(lp) ;
 btn.setOnClickListener(v -> {
 prefs.edit().putInt(Constants.FLOATING_COLUMNS, colCount).apply() ;
 updatePillRow(colButtons, colCount - 1) ;
-if(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) FloatingHandleService.syncServiceState(this) ;
+if(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) FloatingHandleService.syncServiceState(this) ; if(prefs.getBoolean(Constants.FLOATING_BACK_ENABLED, false)) com.vincent_falzon.discreetlauncher.quickaccess.FloatingBackButtonService.syncServiceState(this) ;
 }) ;
 colButtons[i] = btn ;
 colRow.addView(btn) ;
@@ -314,6 +321,7 @@ int multiTapMs = prefs.getInt("floating_multi_tap_ms", 180) ;
 
 switchEnabled.setChecked(prefs.getBoolean(Constants.FLOATING_ENABLED, false)) ;
 switchLocked.setChecked(prefs.getBoolean(Constants.FLOATING_LOCKED, false)) ;
+switchBackBtn.setChecked(prefs.getBoolean(Constants.FLOATING_BACK_ENABLED, false)) ; switchBackBtn.setOnCheckedChangeListener((bv, chk) -> { if(chk && Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) { switchBackBtn.setChecked(false) ; Toast.makeText(this, R.string.floating_permission_required, Toast.LENGTH_LONG).show() ; startActivityForResult(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())), REQUEST_OVERLAY_PERMISSION) ; return ; } prefs.edit().putBoolean(Constants.FLOATING_BACK_ENABLED, chk).apply() ; com.vincent_falzon.discreetlauncher.quickaccess.FloatingBackButtonService.syncServiceState(this) ; }) ;
 
 seekIconSize.setProgress(Math.max(0, iconSizeDp - 24)) ;
 labelIconSize.setText("Tamaño de íconos y etiquetas (" + iconSizeDp + " dp)") ;

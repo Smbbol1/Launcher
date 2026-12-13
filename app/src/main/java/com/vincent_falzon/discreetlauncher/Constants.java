@@ -114,6 +114,11 @@ public interface Constants
 	String FLOATING_TOP_COLOR = "floating_top_color" ;
 	String FLOATING_MID_COLOR = "floating_mid_color" ;
 	String FLOATING_BOT_COLOR = "floating_bot_color" ;
+	String FLOATING_BACK_ENABLED = "floating_back_enabled" ;
+	String FLOATING_BACK_COLOR = "floating_back_color" ;
+	String FLOATING_BACK_SIZE_DP = "floating_back_size_dp" ;
+	String FLOATING_BACK_X = "floating_back_x" ;
+	String FLOATING_BACK_Y = "floating_back_y" ;
 
 	// Constants represetings fallback colors
 	String COLOR_FOR_OVERLAY = "#66000000" ;
