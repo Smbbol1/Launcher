@@ -28,9 +28,33 @@ android
         }
     }
 
-    signingConfigs { fixedSign { def ep=System.getenv("APP_KEYSTORE_PATH"); def sp=System.getenv("APP_KEYSTORE_PASSWORD"); def ka=System.getenv("APP_KEY_ALIAS"); def kp=System.getenv("APP_KEY_PASSWORD"); if(ep!=null&&!ep.trim().isEmpty()&&file(ep.trim()).exists()&&file(ep.trim()).length()>0&&sp!=null&&ka!=null&&kp!=null){ storeFile file(ep.trim()); storePassword sp.trim(); keyAlias ka.trim(); keyPassword kp.trim() } } }
-    buildTypes { debug { if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign; resValue "string","app_version","${defaultConfig.versionName}.dbg" } release { if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign; minifyEnabled true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro"; resValue "string","app_version","${defaultConfig.versionName}" } }
-    buildFeatures
+    signingConfigs {
+    fixedSign {
+      def ep=System.getenv("APP_KEYSTORE_PATH")
+      def sp=System.getenv("APP_KEYSTORE_PASSWORD")
+      def ka=System.getenv("APP_KEY_ALIAS")
+      def kp=System.getenv("APP_KEY_PASSWORD")
+      if(ep!=null&&!ep.trim().isEmpty()&&file(ep.trim()).exists()&&file(ep.trim()).length()>0&&sp!=null&&ka!=null&&kp!=null){
+        storeFile file(ep.trim())
+        storePassword sp.trim()
+        keyAlias ka.trim()
+        keyPassword kp.trim()
+      }
+    }
+  }
+  buildTypes {
+    debug {
+      if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign
+      resValue "string","app_version","${defaultConfig.versionName}.dbg"
+    }
+    release {
+      if(signingConfigs.fixedSign.storeFile!=null) signingConfig signingConfigs.fixedSign
+      minifyEnabled true
+      proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro"
+      resValue "string","app_version","${defaultConfig.versionName}"
+    }
+  }
+  buildFeatures
     {
         // Allow usage of BuildConfig.DEBUG in logging methods of Utils.java
         buildConfig = true
