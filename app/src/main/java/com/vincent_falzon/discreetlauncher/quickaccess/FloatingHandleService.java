@@ -689,8 +689,9 @@ if(windowManager != null && handleContainer != null)
 windowManager.removeView(handleContainer) ;
 handleContainer = null ;
 }
-activeInst=null;super.onDestroy() ;public static void setHandleVisible(boolean v){if(activeInst!=null&&activeInst.handleContainer!=null)activeInst.handleContainer.setVisibility(v?0:4);}
+activeInst=null;super.onDestroy() ;
 }
+public static void setHandleVisible(boolean v){if(activeInst!=null&&activeInst.handleContainer!=null)activeInst.handleContainer.setVisibility(v?0:4);}
 
 private TextView createTopActionBtn(String label, int textColor)
 {
