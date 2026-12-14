@@ -422,6 +422,8 @@ LinearLayout.LayoutParams toolsTabLp = new LinearLayout.LayoutParams(
 toolsTabLp.bottomMargin = dpToPx(6) ;
 toolsTabPanel.setLayoutParams(toolsTabLp) ;
 toolsTabPanel.setVisibility(View.GONE) ;
+final TextView btnBolt=new TextView(this);btnBolt.setText(new String(Character.toChars(0x26A1)));btnBolt.setTextColor(-1);btnBolt.setTextSize(16);btnBolt.setPadding(dpToPx(6),dpToPx(2),dpToPx(6),dpToPx(2));final LinearLayout boltPanel=new LinearLayout(this);boltPanel.setOrientation(1);boltPanel.setPadding(dpToPx(10),dpToPx(8),dpToPx(10),dpToPx(8));boltPanel.setBackground(toolsTabBg);boltPanel.setLayoutParams(toolsTabLp);boltPanel.setVisibility(8);
+TextView optRow=new TextView(this);optRow.setText("Optimizar");optRow.setTextColor(-1);optRow.setTextSize(13.5f);optRow.setPadding(0,dpToPx(2),0,dpToPx(8));optRow.setOnClickListener(v->{hideFavoritesSidebar();DeviceToolsHelper.openOptimizer(this);});boltPanel.addView(optRow);LinearLayout psRow=new LinearLayout(this);psRow.setGravity(16);TextView psLbl=new TextView(this);psLbl.setText("Congelar Play Store");psLbl.setTextColor(-1);psLbl.setTextSize(13f);psLbl.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));psRow.addView(psLbl);TextView psSw=new TextView(this);psSw.setTextColor(-1);psSw.setTextSize(11f);psSw.setPadding(dpToPx(12),dpToPx(4),dpToPx(12),dpToPx(4));Runnable syncPs=()->{boolean fr=DeviceToolsHelper.isPlayStoreFrozen(this);psSw.setText(fr?"ON":"OFF");GradientDrawable g=new GradientDrawable();g.setCornerRadius(dpToPx(14));g.setColor(fr?Color.rgb(46,160,67):Color.rgb(75,80,90));psSw.setBackground(g);btnBolt.setTextColor(fr?Color.rgb(76,175,80):-1);};syncPs.run();psSw.setOnClickListener(v->DeviceToolsHelper.togglePlayStore(this,!DeviceToolsHelper.isPlayStoreFrozen(this),syncPs));psRow.addView(psSw);boltPanel.addView(psRow);btnBolt.setOnClickListener(v->{syncPs.run();toolsTabPanel.setVisibility(8);boltPanel.setVisibility(boltPanel.getVisibility()==8?0:8);});
 
 LinearLayout penRow = new LinearLayout(this) ;
 penRow.setOrientation(LinearLayout.HORIZONTAL) ;
@@ -463,11 +465,13 @@ toolsTabPanel.setVisibility(toolsTabPanel.getVisibility() == View.GONE ? View.VI
 header.addView(btnSettings) ;
 header.addView(btnLauncherMenu) ;
 header.addView(btnCustomTools) ;
+header.addView(btnBolt);
 TextView bAll=new TextView(this);bAll.setText("[+]");bAll.setTextColor(-1);bAll.setTextSize(15);bAll.setPadding(dpToPx(6),2,dpToPx(6),2);bAll.setOnClickListener(v->{sidebarParams.width=Math.max(dpToPx(250),Math.round(getResources().getDisplayMetrics().widthPixels*0.74f));windowManager.updateViewLayout(sidebarPanel,sidebarParams);SidebarAllAppsHelper.render(this,sidebarPanel,()->hideFavoritesSidebar(),()->showFavoritesSidebar());});header.addView(bAll);
 header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)) ;
 header.addView(btnClose) ;
 sidebarPanel.addView(header) ;
 sidebarPanel.addView(toolsTabPanel) ;
+sidebarPanel.addView(boltPanel);
 
 LinearLayout actionTopBar = new LinearLayout(this) ;
 actionTopBar.setOrientation(LinearLayout.HORIZONTAL) ;
