@@ -241,6 +241,27 @@ listLayout.addView(row) ;
 
 		container.removeAllViews() ;
 		container.setVisibility(View.VISIBLE) ;
+		if(!AppNotificationBadgeService.isListenerEnabled(context))
+		{
+			TextView permBtn = buildBarButton(context, "Activar globos de notificación", Color.rgb(255, 210, 120)) ;
+			GradientDrawable pBg = new GradientDrawable() ;
+			pBg.setColor(Color.argb(210, 40, 28, 20)) ;
+			pBg.setCornerRadius(dp(context, 14)) ;
+			pBg.setStroke(dp(context, 1), Color.argb(140, 255, 180, 90)) ;
+			permBtn.setBackground(pBg) ;
+			LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) ;
+			plp.bottomMargin = dp(context, 6) ;
+			permBtn.setLayoutParams(plp) ;
+			permBtn.setOnClickListener(v -> {
+				android.widget.Toast.makeText(context, "Activa Discreet Launcher. Si está bloqueado: Ajustes > Apps > Discreet Launcher > ⋮ > Permitir ajustes restringidos", android.widget.Toast.LENGTH_LONG).show() ;
+				AppNotificationBadgeService.openListenerSettings(context) ;
+			}) ;
+			container.addView(permBtn) ;
+		}
+		else
+		{
+			AppNotificationBadgeService.ensureConnected(context) ;
+		}
 
 		if(selectedSwapIndex >= 0 && selectedSwapIndex < maxItems)
 			{

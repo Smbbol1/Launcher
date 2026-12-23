@@ -3,6 +3,8 @@ package com.vincent_falzon.discreetlauncher.quickaccess ;
 import android.app.Notification ;
 import android.content.ComponentName ;
 import android.content.Context ;
+import android.content.Intent ;
+import android.os.Build ;
 import android.os.Handler ;
 import android.os.Looper ;
 import android.provider.Settings ;
@@ -19,6 +21,27 @@ private static Runnable onUpdateCallback ;
 private static AppNotificationBadgeService instance ;
 public static void setOnUpdateCallback(Runnable cb) { onUpdateCallback = cb ; }
 public static void refreshNow() { if(instance != null) instance.refreshAllCounts() ; }
+	public static void ensureConnected(Context context)
+	{
+		if(context == null || !isListenerEnabled(context)) return ;
+		if(instance != null) { instance.refreshAllCounts() ; return ; }
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+		{
+			try { requestRebind(new ComponentName(context, AppNotificationBadgeService.class)) ; }
+			catch(Throwable ignored) { }
+		}
+	}
+	public static void openListenerSettings(Context context)
+	{
+		if(context == null) return ;
+		try
+		{
+			Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) ;
+			i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ;
+			context.startActivity(i) ;
+		}
+		catch(Throwable ignored) { }
+	}
 public static int getBadgeCount(String pkg)
 {
 if(pkg == null || pkg.isEmpty()) return 0 ;
