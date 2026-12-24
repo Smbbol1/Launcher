@@ -69,6 +69,7 @@ import com.vincent_falzon.discreetlauncher.quickaccess.FirstRunPermissionsDialog
 import android.widget.LinearLayout ;
 import com.vincent_falzon.discreetlauncher.quickaccess.FloatingHandleService ;
 import com.vincent_falzon.discreetlauncher.quickaccess.QuickLaunchHelper ;
+import com.vincent_falzon.discreetlauncher.quickaccess.HomeWidgetManager ;
 import com.vincent_falzon.discreetlauncher.quickaccess.AppNotificationBadgeService ;
 
 /**
@@ -108,6 +109,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	private TextView targetApplications ;
 	private TextView defaultLauncherButton ;
 	private View infoTouchTarget ;
+	private HomeWidgetManager homeWidgetManager ;
 
 	// Attributes related to the drawer
 	private RecyclerView drawer ;
@@ -116,7 +118,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 
 	// Activity Results components
 	private final ActivityResultLauncher<Intent> activityResultLauncher =
-		registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> { }) ;
+		registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> { if(homeWidgetManager != null) homeWidgetManager.onActivityResult(result.getResultCode(), result.getData()) ; }) ;
 
 	
 	/**
@@ -171,6 +173,8 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		targetApplications.setOnClickListener(this) ;
 		defaultLauncherButton.setOnClickListener(this) ;
 		gestureDetector = new GestureDetectorCompat(this, new GestureListener(homeScreen)) ;
+		homeWidgetManager = new HomeWidgetManager(this, settings, findViewById(R.id.widget_container), activityResultLauncher) ;
+		homeWidgetManager.restoreWidgets() ;
 
 		// Starting with Android 12, disable the elastic animation on favorites and drawer
 		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
@@ -684,6 +688,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		// Let the parent actions be performed
 		super.onResume() ;
+		if(homeWidgetManager != null) homeWidgetManager.startListening() ;
 		FirstRunPermissionsDialog.refreshIfShowing(this) ;
 		FloatingHandleService.syncServiceState(this) ;
 		LinearLayout qlContainer = findViewById(R.id.quick_launch_container) ;
@@ -726,6 +731,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 	{
 		// Let the parent actions be performed
 		super.onPause() ;
+		if(homeWidgetManager != null) homeWidgetManager.stopListening() ;
 
 		// Always show the system bars
 		maybeHideSystemBars(true) ;
@@ -950,6 +956,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		{
 			// Update the display according to settings
 			maybeHideSystemBars(false) ;
+			if(drawer.getVisibility() != View.VISIBLE && favorites.getVisibility() != View.VISIBLE && homeWidgetManager != null) homeWidgetManager.showHomeLongPressMenu() ;
 		}
 	}
 
