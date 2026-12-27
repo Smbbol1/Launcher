@@ -29,7 +29,7 @@
         <activity
             android:name=".ActivityMain"
             android:launchMode="singleTask"
-            android:excludeFromRecents="true"
+            android:excludeFromRecents="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

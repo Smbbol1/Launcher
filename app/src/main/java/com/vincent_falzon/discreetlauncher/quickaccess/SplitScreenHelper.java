@@ -54,7 +54,7 @@ public class SplitScreenHelper {
         Rect rTop=new Rect(0,0,dm.widthPixels,dm.heightPixels/2),rBot=new Rect(0,dm.heightPixels/2,dm.widthPixels,dm.heightPixels);
         i1.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         Bundle bTop=Build.VERSION.SDK_INT>=24?android.app.ActivityOptions.makeBasic().setLaunchBounds(rTop).toBundle():null;
-        ctx.startActivity(i1,bTop);
+        if(!resumeExistingTask(ctx,p1)){ctx.startActivity(i1,bTop);}
         Handler h=new Handler(Looper.getMainLooper());
         h.postDelayed(()->{if(!CleanUninstallAccessibilityService.isInSplitScreenMode())CleanUninstallAccessibilityService.triggerGlobalSystemAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);},320L);
         h.postDelayed(()->{
@@ -197,4 +197,6 @@ public static void showOverlayConfigDialog(final Context ctx, final Runnable onS
         wlp.x = p10 ;
         wm.addView(card, wlp) ;
     }
+
+private static boolean resumeExistingTask(Context ctx,String pkg){try{android.app.ActivityManager am=(android.app.ActivityManager)ctx.getSystemService(Context.ACTIVITY_SERVICE);if(am==null)return false;for(android.app.ActivityManager.RunningTaskInfo t:am.getRunningTasks(15)){if(t.topActivity!=null&&pkg.equals(t.topActivity.getPackageName())){am.moveTaskToFront(t.id,android.app.ActivityManager.MOVE_TASK_WITH_HOME);return true;}}}catch(Throwable ignored){}return false;}
 }
