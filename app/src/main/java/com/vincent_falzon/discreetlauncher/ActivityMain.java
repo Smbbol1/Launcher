@@ -690,7 +690,7 @@ public class ActivityMain extends AppCompatActivity implements View.OnClickListe
 		super.onResume() ;
 		if(homeWidgetManager != null) homeWidgetManager.startListening() ;
 		FirstRunPermissionsDialog.refreshIfShowing(this) ;
-		FloatingHandleService.syncServiceState(this) ;
+		if(settings.getBoolean(Constants.FLOATING_ENABLED, false) != FloatingHandleService.isRunning()) FloatingHandleService.syncServiceState(this) ;
 		LinearLayout qlContainer = findViewById(R.id.quick_launch_container) ;
 		QuickLaunchHelper.renderOnHome(this, qlContainer) ;
 

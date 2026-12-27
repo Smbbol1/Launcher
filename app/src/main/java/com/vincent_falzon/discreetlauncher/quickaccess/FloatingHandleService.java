@@ -133,7 +133,7 @@ handleParams = new WindowManager.LayoutParams(
 touchWidthPx, heightPx, getOverlayWindowType(),
 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
 PixelFormat.TRANSLUCENT) ;
-handleParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;
+handleParams.gravity = Gravity.END | Gravity.CENTER_VERTICAL ;handleParams.windowAnimations = 0 ;
 handleParams.y = savedY ;
 setupHandleTouchListener() ;
 windowManager.addView(handleContainer, handleParams) ;
@@ -350,7 +350,7 @@ ArrayList<Application> favorites = (appsList != null) ? appsList.getFavorites() 
 if(favorites == null || favorites.isEmpty())
 {
 ApplicationsList fallbackList = new ApplicationsList() ;
-fallbackList.update(this) ;
+if(fallbackList.getFavorites().isEmpty()) fallbackList.update(this) ;
 favorites = fallbackList.getFavorites() ;
 }
 
@@ -673,7 +673,7 @@ int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.Layout
 
 sidebarParams = new WindowManager.LayoutParams(
 panelWidthPx, WindowManager.LayoutParams.MATCH_PARENT, getOverlayWindowType(), flags, PixelFormat.TRANSLUCENT) ;
-sidebarParams.gravity = Gravity.END | Gravity.TOP ;
+sidebarParams.gravity = Gravity.END | Gravity.TOP ;sidebarParams.windowAnimations = 0 ;
 sidebarParams.y = 0 ;if(Build.VERSION.SDK_INT>=28)sidebarParams.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
 
 sidebarPanel.setOnTouchListener((v, event) -> {
@@ -697,7 +697,8 @@ handleContainer = null ;
 }
 activeInst=null;super.onDestroy() ;
 }
-public static void setHandleVisible(boolean v){if(activeInst!=null&&activeInst.handleContainer!=null)activeInst.handleContainer.setVisibility(v?0:4);}
+public static boolean isRunning(){return activeInst!=null;}
+	public static void setHandleVisible(boolean v){if(activeInst!=null&&activeInst.handleContainer!=null)activeInst.handleContainer.setVisibility(v?0:4);}
 
 private TextView createTopActionBtn(String label, int textColor)
 {

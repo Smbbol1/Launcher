@@ -45,7 +45,7 @@ import java.util.Set ;
 
 public class QuickLaunchHelper
 {
-	private static int selectedSwapIndex = -1 ;
+	private static int selectedSwapIndex = -1 ;private static String lastRenderSig = "" ;
 
 	public static List<String> getSavedComponents(SharedPreferences prefs)
 	{
@@ -68,7 +68,7 @@ public class QuickLaunchHelper
 				if(i > 0) sb.append("|") ;
 				sb.append(list.get(i)) ;
 			}
-		prefs.edit().putString(Constants.QUICK_LAUNCH_APPS, sb.toString()).apply() ;
+		lastRenderSig = "" ; lastRenderSig = "" ; prefs.edit().putString(Constants.QUICK_LAUNCH_APPS, sb.toString()).apply() ;
 	}
 
 	public static void showMultiAppPicker(final Activity activity, final Runnable onSaved)
@@ -239,6 +239,7 @@ listLayout.addView(row) ;
 
 		if(selectedSwapIndex >= maxItems) selectedSwapIndex = -1 ;
 
+		StringBuilder sig=new StringBuilder();sig.append(selectedSwapIndex).append(rows).append(cols).append(iconSizeDp).append(spacingDp).append(AppNotificationBadgeService.isListenerEnabled(context));for(Application x:visibleApps)sig.append(x.getComponentInfo()).append(AppNotificationBadgeService.getBadgeCount(x.getApk()));String curSig=sig.toString();if(curSig.equals(lastRenderSig)&&container.getChildCount()>0){container.setVisibility(View.VISIBLE);return;}lastRenderSig=curSig;
 		container.removeAllViews() ;
 		container.setVisibility(View.VISIBLE) ;
 		if(!AppNotificationBadgeService.isListenerEnabled(context))
