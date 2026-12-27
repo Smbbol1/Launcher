@@ -93,7 +93,8 @@ catch(Throwable ignored) { }
 return false ;
 }
 
-public static boolean isServiceEnabled(Context context)
+public static boolean disableService(){if(instance!=null&&android.os.Build.VERSION.SDK_INT>=24){instance.disableSelf();instance=null;return true;}return false;}
+    public static boolean isServiceEnabled(Context context)
 {
 ComponentName expected = new ComponentName(context, CleanUninstallAccessibilityService.class) ;
 String enabledServices = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ;
