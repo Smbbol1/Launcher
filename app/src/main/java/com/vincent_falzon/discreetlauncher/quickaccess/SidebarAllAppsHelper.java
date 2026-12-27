@@ -1,7 +1,7 @@
 package com.vincent_falzon.discreetlauncher.quickaccess;
 import android.app.*;import android.app.usage.*;import android.content.*;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.os.Process;import android.provider.Settings;import android.util.TypedValue;import android.view.*;import android.widget.*;import androidx.preference.PreferenceManager;import com.vincent_falzon.discreetlauncher.*;import com.vincent_falzon.discreetlauncher.core.*;import com.vincent_falzon.discreetlauncher.core.Application;import com.vincent_falzon.discreetlauncher.storage.InternalFileTXT;import java.util.*;
 public class SidebarAllAppsHelper{
-static int cols=4,mode=0;static final HashSet<String> sel=new HashSet<>();
+static int cols=4,mode=0;static final HashSet<String> sel=new HashSet<>();static Runnable lastRb;public static void refreshNow(){if(lastRb!=null)lastRb.run();}
 static int dp(Context c,int v){return Math.round(TypedValue.applyDimension(1,v,c.getResources().getDisplayMetrics()));}
 public static void render(Context ctx,LinearLayout host,Runnable onClose,Runnable onBack){
 sel.clear();host.removeAllViews();SharedPreferences pr=PreferenceManager.getDefaultSharedPreferences(ctx);
@@ -13,7 +13,7 @@ top.addView(bk);top.addView(ct);top.addView(sp);top.addView(new View(ctx),new Li
 LinearLayout sr=new LinearLayout(ctx),bot=new LinearLayout(ctx);bot.setOrientation(1);bot.setVisibility(8);
 ScrollView sc=new ScrollView(ctx);sc.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1f));GridLayout gr=new GridLayout(ctx);sc.addView(gr);
 host.addView(sr);host.addView(sc);host.addView(bot);
-Runnable rb=new Runnable(){public void run(){
+Runnable rb=new Runnable(){public void run(){lastRb=this;
 sr.removeAllViews();sr.addView(pill(ctx,"A-Z",mode==0,v->{mode=0;run();}));sr.addView(pill(ctx,"Recientes",mode==1,v->{mode=1;run();}));sr.addView(pill(ctx,"Poco usadas",mode==2,v->{mode=2;chkU(ctx);run();}));
 List<Application> apps=sort(ctx,mode);gr.removeAllViews();gr.setColumnCount(cols);
 int ic=dp(ctx,Math.max(28,Math.min(52,pr.getInt(Constants.FLOATING_ICON_SIZE_DP,40)))),cw=ic+dp(ctx,16),pw=Math.min(ctx.getResources().getDisplayMetrics().widthPixels-dp(ctx,12),Math.max(dp(ctx,150),(cw*cols)+dp(ctx,16)));if(host.getLayoutParams() instanceof WindowManager.LayoutParams){WindowManager.LayoutParams wp=(WindowManager.LayoutParams)host.getLayoutParams();if(wp.width!=pw){wp.width=pw;((WindowManager)ctx.getSystemService(Context.WINDOW_SERVICE)).updateViewLayout(host,wp);}}

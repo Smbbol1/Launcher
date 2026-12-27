@@ -19,7 +19,7 @@ public class CleanUninstallAccessibilityService extends AccessibilityService
 private static final ArrayList<String> uninstallQueue = new ArrayList<>() ;
 private static int currentStep = 0 ;
 private static long lastActionTime = 0L ;
-private static CleanUninstallAccessibilityService instance ; private static String lastAppPkg = null ;
+private static CleanUninstallAccessibilityService instance ; private static String lastAppPkg = null ;private static final ArrayList<String> doneNames=new ArrayList<>();private static int totalBatch=0,stepTries=0;private static android.view.View shieldView;private static android.widget.TextView shieldTxt;private static Runnable turboTick;
 private final Handler handler = new Handler(Looper.getMainLooper()) ;
 
 public static int lastScreenshotError=0;private static long lastMs=0L;private static boolean busy=false;
@@ -109,32 +109,8 @@ if(comp != null && comp.equals(expected)) return true ;
 return false ;
 }
 
-public static void enqueuePackages(Context context, List<String> packages)
-{
-uninstallQueue.clear() ;
-for(String pkg : packages)
-{
-if(pkg != null && !pkg.equals(context.getPackageName()) && !uninstallQueue.contains(pkg))
-uninstallQueue.add(pkg) ;
-}
-currentStep = 0 ;
-launchNextPackage(context) ;
-}
-
-private static void launchNextPackage(Context context)
-{
-if(uninstallQueue.isEmpty())
-{
-currentStep = 0 ;
-return ;
-}
-currentStep = 1 ;
-String pkg = uninstallQueue.get(0) ;
-Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)) ;
-intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP) ;
-context.startActivity(intent) ;
-}
-
+private static String appLabel(Context c,String pkg){try{android.content.pm.PackageManager pm=c.getPackageManager();return pm.getApplicationLabel(pm.getApplicationInfo(pkg,0)).toString();}catch(Exception e){return pkg;}}private static boolean isPkgGone(Context c,String pkg){try{c.getPackageManager().getPackageInfo(pkg,0);return false;}catch(Exception e){return true;}}private static void updShield(String msg){if(instance==null)return;instance.handler.post(()->{try{android.view.WindowManager wm=(android.view.WindowManager)instance.getSystemService(WINDOW_SERVICE);if(shieldView==null){android.widget.LinearLayout box=new android.widget.LinearLayout(instance);box.setOrientation(android.widget.LinearLayout.VERTICAL);box.setGravity(17);box.setBackgroundColor(0xF210141C);box.setPadding(48,48,48,48);shieldTxt=new android.widget.TextView(instance);shieldTxt.setTextColor(-1);shieldTxt.setTextSize(16f);shieldTxt.setGravity(17);box.addView(shieldTxt);android.view.WindowManager.LayoutParams lp=new android.view.WindowManager.LayoutParams(-1,-1,android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,24,-3);wm.addView(box,lp);shieldView=box;}if(shieldTxt!=null)shieldTxt.setText(msg);}catch(Exception ignored){}});}private static void hideShield(){if(instance==null)return;instance.handler.post(()->{try{if(shieldView!=null){((android.view.WindowManager)instance.getSystemService(WINDOW_SERVICE)).removeView(shieldView);shieldView=null;shieldTxt=null;}}catch(Exception ignored){}});}public static void enqueuePackages(Context c,List<String> pkgs){uninstallQueue.clear();doneNames.clear();for(String x:pkgs)if(x!=null&&!x.equals(c.getPackageName())&&!uninstallQueue.contains(x))uninstallQueue.add(x);totalBatch=uninstallQueue.size();currentStep=0;stepTries=0;if(totalBatch>0){updShield("Limpiando y desinstalando (1/"+totalBatch+")...");launchNextPackage(c);}}
+private static void launchNextPackage(Context c){if(uninstallQueue.isEmpty()){currentStep=0;hideShield();if(!doneNames.isEmpty()){com.vincent_falzon.discreetlauncher.core.ApplicationsList al=com.vincent_falzon.discreetlauncher.ActivityMain.getApplicationsList();if(al!=null)al.update(c);SidebarAllAppsHelper.refreshNow();String res="Desinstaladas ("+doneNames.size()+"): "+android.text.TextUtils.join(", ",doneNames);android.widget.Toast.makeText(c,res,1).show();}return;}String pkg=uninstallQueue.get(0);if(isPkgGone(c,pkg)){uninstallQueue.remove(0);launchNextPackage(c);return;}int idx=totalBatch-uninstallQueue.size()+1;updShield("Limpiando y desinstalando ("+idx+"/"+totalBatch+"): "+appLabel(c,pkg));currentStep=1;stepTries=0;Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+pkg));i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);c.startActivity(i);}
 @Override
 protected void onServiceConnected()
 {
@@ -143,109 +119,8 @@ instance = this ;
 if(!uninstallQueue.isEmpty() && currentStep == 0) launchNextPackage(this) ;
 }
 
-@Override
-public void onDestroy()
-{
-instance = null ;
-super.onDestroy() ;
-}
-
-@Override
-public void onInterrupt() { }
-
-@Override
-public void onAccessibilityEvent(AccessibilityEvent event)
-{
-if(event!=null&&event.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&event.getPackageName()!=null){String ep=event.getPackageName().toString();if(!ep.equals(getPackageName())&&!ep.startsWith("com.android.systemui")&&!ep.contains("inputmethod"))lastAppPkg=ep;}
-if(uninstallQueue.isEmpty() || currentStep == 0) return ;
-long now = System.currentTimeMillis() ;
-if(now - lastActionTime < 550L) return ;
-
-AccessibilityNodeInfo root = getRootInActiveWindow() ;
-if(root == null) return ;
-
-if(currentStep == 1)
-{
-// Step 1: Open Storage ("Almacenamiento" / "Storage")
-if(clickNodeByText(root, new String[]{"almacenamiento", "storage", "uso de almacenamiento"}))
-{
-lastActionTime = now ;
-currentStep = 2 ;
-}
-}
-else if(currentStep == 2)
-{
-// Step 2: Clear Cache ("Eliminar caché" / "Borrar caché" / "Clear cache")
-clickNodeByText(root, new String[]{"eliminar caché", "borrar caché", "limpiar caché", "clear cache"}) ;
-lastActionTime = now ;
-currentStep = 3 ;
-}
-else if(currentStep == 3)
-{
-// Step 3: Clear Data ("Eliminar datos" / "Borrar datos" / "Clear data" / "Clear storage")
-if(clickNodeByText(root, new String[]{"eliminar datos", "borrar datos", "clear data", "clear storage"}))
-{
-lastActionTime = now ;
-currentStep = 4 ;
-}
-else
-{
-lastActionTime = now ;
-currentStep = 5 ;
-performGlobalAction(GLOBAL_ACTION_BACK) ;
-}
-}
-else if(currentStep == 4)
-{
-// Step 4: Confirm dialog ("Aceptar" / "Eliminar" / "OK" / "Delete") and go back
-clickNodeByText(root, new String[]{"aceptar", "eliminar", "borrar", "ok", "delete"}) ;
-lastActionTime = now ;
-currentStep = 5 ;
-handler.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_BACK), 500L) ;
-}
-else if(currentStep == 5)
-{
-// Step 5: Force Stop ("Forzar cierre" / "Forzar detención" / "Force stop")
-if(clickNodeByText(root, new String[]{"forzar cierre", "forzar detención", "force stop"}))
-{
-lastActionTime = now ;
-currentStep = 6 ;
-}
-else
-{
-lastActionTime = now ;
-currentStep = 7 ;
-}
-}
-else if(currentStep == 6)
-{
-// Step 6: Confirm Force Stop dialog
-clickNodeByText(root, new String[]{"aceptar", "forzar", "ok", "force stop"}) ;
-lastActionTime = now ;
-currentStep = 7 ;
-}
-else if(currentStep == 7)
-{
-// Step 7: Click Uninstall ("Desinstalar" / "Uninstall")
-if(clickNodeByText(root, new String[]{"desinstalar", "uninstall"}))
-{
-lastActionTime = now ;
-currentStep = 8 ;
-}
-}
-else if(currentStep == 8)
-{
-// Step 8: Confirm Uninstall dialog ("Aceptar" / "Desinstalar" / "OK") and advance queue
-if(clickNodeByText(root, new String[]{"aceptar", "desinstalar", "ok", "uninstall"}))
-{
-lastActionTime = now ;
-if(!uninstallQueue.isEmpty()) uninstallQueue.remove(0) ;
-currentStep = 0 ;
-handler.postDelayed(() -> launchNextPackage(this), 1100L) ;
-}
-}
-}
-
+@Override public void onDestroy(){hideShield();instance=null;super.onDestroy();}@Override public void onInterrupt(){}private void schedulePulse(){if(turboTick==null)turboTick=()->{if(!uninstallQueue.isEmpty())stepTurbo();};handler.removeCallbacks(turboTick);handler.postDelayed(turboTick,110L);}@Override public void onAccessibilityEvent(AccessibilityEvent e){if(e!=null&&e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&e.getPackageName()!=null){String op=e.getPackageName().toString();if(!op.equals(getPackageName())&&!op.startsWith("com.android.systemui")&&!op.contains("inputmethod"))lastAppPkg=op;}if(uninstallQueue.isEmpty()){currentStep=0;return;}stepTurbo();}
+private void stepTurbo(){if(uninstallQueue.isEmpty()){currentStep=0;hideShield();return;}String pkg=uninstallQueue.get(0);if(isPkgGone(this,pkg)){uninstallQueue.remove(0);currentStep=0;launchNextPackage(this);return;}long now=System.currentTimeMillis();if(now-lastActionTime<95L){schedulePulse();return;}AccessibilityNodeInfo r=getRootInActiveWindow();if(r==null){schedulePulse();return;}stepTries++;if(currentStep==1){if(clickNodeByText(r,new String[]{"almacenamiento","storage","uso de almacenamiento"})){lastActionTime=now;currentStep=2;stepTries=0;}else if(stepTries>14){currentStep=5;stepTries=0;}}else if(currentStep==2){clickNodeByText(r,new String[]{"eliminar cache","eliminar cach\u00e9","borrar cache","borrar cach\u00e9","limpiar cache","clear cache"});lastActionTime=now;currentStep=3;stepTries=0;}else if(currentStep==3){if(clickNodeByText(r,new String[]{"eliminar datos","borrar datos","clear data","clear storage"})){lastActionTime=now;currentStep=4;stepTries=0;}else if(stepTries>4){lastActionTime=now;currentStep=5;stepTries=0;performGlobalAction(GLOBAL_ACTION_BACK);}}else if(currentStep==4){if(clickNodeByText(r,new String[]{"aceptar","eliminar","borrar","ok","delete"})||stepTries>5){lastActionTime=now;currentStep=5;stepTries=0;handler.postDelayed(()->performGlobalAction(GLOBAL_ACTION_BACK),130L);}}else if(currentStep==5){if(clickNodeByText(r,new String[]{"forzar cierre","forzar detencion","forzar detenci\u00f3n","force stop"})){lastActionTime=now;currentStep=6;stepTries=0;}else if(stepTries>4){lastActionTime=now;currentStep=7;stepTries=0;}}else if(currentStep==6){clickNodeByText(r,new String[]{"aceptar","forzar","forzar detencion","forzar detenci\u00f3n","ok","force stop"});lastActionTime=now;currentStep=7;stepTries=0;}else if(currentStep==7){if(clickNodeByText(r,new String[]{"desinstalar","uninstall"})){lastActionTime=now;currentStep=8;stepTries=0;}else if(stepTries>12){String nm=appLabel(this,pkg);if(!doneNames.contains(nm))doneNames.add(nm);uninstallQueue.remove(0);currentStep=0;launchNextPackage(this);return;}}else if(currentStep==8){if(clickNodeByText(r,new String[]{"aceptar","desinstalar","ok","uninstall"})||stepTries>12){lastActionTime=now;String nm=appLabel(this,pkg);if(!doneNames.contains(nm))doneNames.add(nm);uninstallQueue.remove(0);currentStep=0;handler.postDelayed(()->launchNextPackage(this),260L);return;}}schedulePulse();}
 private boolean clickNodeByText(AccessibilityNodeInfo node, String[] targets)
 {
 if(node == null) return false ;
